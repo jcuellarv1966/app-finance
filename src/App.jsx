@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { supabase } from './lib/supabaseClient'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import TransactionList from './components/TransactionList'
@@ -11,7 +12,6 @@ import LoginPage from './components/LoginPage'
 import { Plus, LogOut } from 'lucide-react'
 
 const STORAGE_KEY = 'finance_app_react_data'
-const USERS_KEY = 'finance_app_users'
 
 const DEFAULT_CATEGORIES = {
   expense: ['Alquiler', 'Comida', 'Transporte', 'Servicios', 'Salud', 'Ocio', 'Compras', 'Otros'],
@@ -19,17 +19,10 @@ const DEFAULT_CATEGORIES = {
 }
 
 function App() {
-  const [state, setState] = useState(() => {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) return JSON.parse(saved)
-    return {
-      transactions: [
-        { id: '1', name: 'Sueldo Mensual', amount: 3500, type: 'income', category: 'Sueldo', date: new Date().toISOString().split('T')[0], frequency: 'monthly' },
-        { id: '2', name: 'Alquiler Septiembre', amount: 1200, type: 'expense', category: 'Alquiler', date: new Date().toISOString().split('T')[0], frequency: 'monthly' },
-      ],
-      categories: DEFAULT_CATEGORIES,
-      pendingConfirmations: []
-    }
+  const [state, setState] = useState({
+    transactions: [],
+    categories: DEFAULT_CATEGORIES,
+    pendingConfirmations: []
   })
 
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -41,22 +34,33 @@ function App() {
   })
 
   // Auth State
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem(`${STORAGE_KEY}_user`)
-    return saved ? JSON.parse(saved) : null
-  })
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
 
+  // Check active session on mount
+  useEffect(() => {
+    const getSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      setUser(session?.user ?? null)
+      setLoading(false)
+    }
+    getSession()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  // Load transactions and categories when user changes
   useEffect(() => {
     if (user) {
-      localStorage.setItem(`${STORAGE_KEY}_user`, JSON.stringify(user))
+      loadData()
     } else {
-      localStorage.removeItem(`${STORAGE_KEY}_user`)
+      setState({ transactions: [], categories: DEFAULT_CATEGORIES, pendingConfirmations: [] })
     }
   }, [user])
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  }, [state])
 
   useEffect(() => {
     localStorage.setItem(`${STORAGE_KEY}_theme`, JSON.stringify(darkMode))
@@ -67,66 +71,145 @@ function App() {
     }
   }, [darkMode])
 
-  const handleLogin = (email, password) => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]')
-    const found = users.find(u => u.email === email && u.password === password)
-    if (found) {
-      setUser(found)
-      return { success: true }
+  const loadData = async () => {
+    if (!user) return
+
+    // Load categories
+    const { data: categoriesData } = await supabase
+      .from('categories')
+      .select('*')
+      .eq('user_id', user.id)
+
+    if (categoriesData) {
+      const expense = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
+      const income = categoriesData.filter(c => c.type === 'income').map(c => c.name)
+      setState(prev => ({ ...prev, categories: { expense, income } }))
     }
-    return { success: false, message: 'Credenciales inválidas' }
+
+    // Load transactions
+    const { data: transactionsData } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('user_id', user.id)
+      .order('date', { ascending: false })
+
+    if (transactionsData) {
+      setState(prev => ({ ...prev, transactions: transactionsData }))
+    }
   }
 
-  const handleSignup = (userData) => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]')
-    if (users.find(u => u.email === userData.email)) {
-      return { success: false, message: 'El usuario ya existe' }
+  const handleLogin = async (email, password) => {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      return { success: false, message: error.message }
     }
-    const newUser = { ...userData, id: Date.now().toString() }
-    localStorage.setItem(USERS_KEY, JSON.stringify([...users, newUser]))
-    setUser(newUser)
+    setUser(data.user)
     return { success: true }
   }
 
-  const handleLogout = () => {
+  const handleSignup = async (userData) => {
+    const { data, error } = await supabase.auth.signUp({
+      email: userData.email,
+      password: userData.password,
+      options: { data: { full_name: userData.name } }
+    })
+    if (error) {
+      return { success: false, message: error.message }
+    }
+    setUser(data.user)
+    return { success: true }
+  }
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
     setUser(null)
     setView('dashboard')
   }
 
-  const handleResetPassword = (email, newPassword) => {
-    const users = JSON.parse(localStorage.getItem(USERS_KEY) || '[]')
-    const index = users.findIndex(u => u.email === email)
-    if (index !== -1) {
-      users[index].password = newPassword
-      localStorage.setItem(USERS_KEY, JSON.stringify(users))
-      return { success: true }
+  const handleResetPassword = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/callback`
+    })
+    if (error) {
+      return { success: false, message: error.message }
     }
-    return { success: false, message: 'Usuario no encontrado' }
+    return { success: true }
   }
 
-  const addTransaction = (data) => {
-    const newTransaction = {
-      ...data,
-      id: editingTransaction ? editingTransaction.id : Date.now().toString(),
-      createdAt: editingTransaction ? editingTransaction.createdAt : new Date().toISOString()
+  const addTransaction = async (data) => {
+    if (!user) return
+
+    const transactionData = {
+      user_id: user.id,
+      name: data.name,
+      amount: data.amount,
+      type: data.type,
+      category: data.category,
+      date: data.date,
+      frequency: data.frequency || 'one-time',
+      notes: data.notes || ''
     }
 
+    let resultTransaction
+    if (editingTransaction) {
+      // Update existing transaction
+      const { data: updated, error } = await supabase
+        .from('transactions')
+        .update(transactionData)
+        .eq('id', editingTransaction.id)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error updating transaction:', error)
+        return
+      }
+      resultTransaction = updated
+    } else {
+      // Insert new transaction
+      const { data: created, error } = await supabase
+        .from('transactions')
+        .insert([transactionData])
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error creating transaction:', error)
+        return
+      }
+      resultTransaction = created
+    }
+
+    // Update local state
     setState(prev => {
       if (editingTransaction) {
         return {
           ...prev,
-          transactions: prev.transactions.map(t => t.id === editingTransaction.id ? newTransaction : t)
+          transactions: prev.transactions.map(t => t.id === editingTransaction.id ? resultTransaction : t)
         }
       }
       return {
         ...prev,
-        transactions: [...prev.transactions, newTransaction]
+        transactions: [resultTransaction, ...prev.transactions]
       }
     })
     setEditingTransaction(null)
+    setIsModalOpen(false)
   }
 
-  const deleteTransaction = (id) => {
+  const deleteTransaction = async (id) => {
+    if (!user) return
+
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', id)
+
+    if (error) {
+      console.error('Error deleting transaction:', error)
+      return
+    }
+
     setState(prev => ({
       ...prev,
       transactions: prev.transactions.filter(t => t.id !== id)
@@ -145,11 +228,22 @@ function App() {
     return d.getMonth() === currentMonth && d.getFullYear() === currentYear
   })
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#010101]/50 flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-slate-400">Cargando...</p>
+        </div>
+      </div>
+    )
+  }
+
   if (!user) {
     return (
-      <LoginPage 
-        onLogin={handleLogin} 
-        onSignup={handleSignup} 
+      <LoginPage
+        onLogin={handleLogin}
+        onSignup={handleSignup}
         onReset={handleResetPassword}
       />
     )
@@ -158,7 +252,7 @@ function App() {
   return (
     <div className="flex min-h-screen bg-[#010101]/50">
       <Sidebar currentView={view} setView={setView} onLogout={handleLogout} user={user} />
-      
+
       <main className="flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto">
         {view === 'dashboard' ? (
           <>
@@ -173,8 +267,8 @@ function App() {
                   {new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
               </div>
-              
-              <button 
+
+              <button
                 onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}
                 className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary px-6 py-3 rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
               >
@@ -184,37 +278,37 @@ function App() {
             </header>
 
             <Dashboard transactions={filteredTransactions} />
-            
-            <TransactionList 
-              transactions={filteredTransactions} 
-              onDelete={deleteTransaction} 
+
+            <TransactionList
+              transactions={filteredTransactions}
+              onDelete={deleteTransaction}
               onEdit={openEditModal}
             />
           </>
         ) : view === 'income' ? (
-          <IncomePage 
-            transactions={state.transactions} 
+          <IncomePage
+            transactions={state.transactions}
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
           />
         ) : view === 'expense' ? (
-          <ExpensePage 
-            transactions={state.transactions} 
+          <ExpensePage
+            transactions={state.transactions}
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
           />
         ) : view === 'recurring' ? (
-          <RecurringPage 
-            transactions={state.transactions} 
+          <RecurringPage
+            transactions={state.transactions}
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
             categories={state.categories}
           />
         ) : view === 'settings' ? (
-          <SettingsPage 
+          <SettingsPage
             state={state}
             setState={setState}
             darkMode={darkMode}
@@ -228,9 +322,9 @@ function App() {
       </main>
 
       {isModalOpen && (
-        <TransactionModal 
-          isOpen={isModalOpen} 
-          onClose={() => setIsModalOpen(false)} 
+        <TransactionModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
           onSubmit={addTransaction}
           categories={state.categories}
           initialData={editingTransaction}

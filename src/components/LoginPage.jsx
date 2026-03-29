@@ -8,31 +8,36 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
   const [name, setName] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setSuccess('')
+    setLoading(true)
 
     if (mode === 'login') {
-      const res = onLogin(email, password)
+      const res = await onLogin(email, password)
       if (!res.success) setError(res.message)
     } else if (mode === 'signup') {
-      const res = onSignup({ name, email, password })
+      const res = await onSignup({ name, email, password })
       if (!res.success) setError(res.message)
     } else if (mode === 'reset') {
-      const res = onReset(email, password)
+      const res = await onReset(email)
       if (res.success) {
-        alert('Contraseña restablecida correctamente')
+        setSuccess('Se ha enviado un correo para restablecer tu contraseña')
         setMode('login')
       } else {
         setError(res.message)
       }
     }
+    setLoading(false)
   }
 
   return (
     <div className="min-h-screen w-full flex bg-white font-sans text-slate-900">
-      
+
       {/* Left Pane - Form */}
       <div className="w-full lg:w-[55%] p-8 lg:p-20 flex flex-col justify-between">
         <div className="flex justify-between items-center">
@@ -87,8 +92,8 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
                   <label className="text-sm font-bold text-slate-700">Nombre Completo</label>
                   <div className="relative">
                     <User className="absolute left-3 top-3.5 text-slate-400" size={18} />
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       required
                       placeholder="Ej. Juan Pérez"
                       className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all"
@@ -103,8 +108,8 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
                 <label className="text-sm font-bold text-slate-700">Correo Electrónico</label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-3.5 text-slate-400" size={18} />
-                  <input 
-                    type="email" 
+                  <input
+                    type="email"
                     required
                     placeholder="correo@ejemplo.com"
                     className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all"
@@ -123,15 +128,15 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3.5 text-slate-400" size={18} />
-                  <input 
-                    type={showPassword ? 'text' : 'password'} 
+                  <input
+                    type={showPassword ? 'text' : 'password'}
                     required
                     placeholder="••••••••"
                     className="w-full pl-10 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-none transition-all"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                   />
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600"
@@ -143,18 +148,20 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
             </div>
 
             {error && <p className="text-red-500 text-sm font-bold">{error}</p>}
+            {success && <p className="text-green-500 text-sm font-bold">{success}</p>}
 
-            <button 
+            <button
               type="submit"
-              className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group"
+              disabled={loading}
+              className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {mode === 'login' ? 'Entrar al Panel' : mode === 'signup' ? 'Crear mi Cuenta' : 'Restablecer Contraseña'}
-              <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+              {loading ? 'Procesando...' : (mode === 'login' ? 'Entrar al Panel' : mode === 'signup' ? 'Crear mi Cuenta' : 'Restablecer Contraseña')}
+              {!loading && <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />}
             </button>
           </form>
 
           {mode === 'reset' && (
-            <button 
+            <button
               onClick={() => setMode('login')}
               className="flex items-center gap-2 text-slate-500 hover:text-slate-900 font-bold transition-all mx-auto"
             >
@@ -174,7 +181,7 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
         {/* Background Decorative Elements */}
         <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-500/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2"></div>
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-orange-500/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2"></div>
-        
+
         <div className="relative z-10 w-full max-w-lg space-y-10 text-center">
           <div className="space-y-4">
             <span className="bg-orange-500/20 text-orange-400 px-4 py-1 rounded-full text-sm font-bold tracking-wide uppercase">Control de Gastos Inteligente</span>
@@ -190,7 +197,7 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
               </div>
               <div className="bg-white/10 px-4 py-1.5 rounded-full text-xs text-slate-300">Overview 2026</div>
             </div>
-            
+
             <div className="space-y-6 text-left">
               <div className="flex justify-between items-end">
                 <div>
