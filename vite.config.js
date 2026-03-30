@@ -8,15 +8,21 @@ export default defineConfig({
     {
       name: 'favicon-handler',
       configureServer(server) {
-        server.middlewares.use((req, res, next) => {
-          if (req.url === '/favicon.ico') {
-            res.writeHead(204, { 'Content-Type': 'image/x-icon' })
-            res.end()
-            return
-          }
-          next()
-        })
+        return () => {
+          server.middlewares.use((req, res, next) => {
+            if (req.url === '/favicon.ico') {
+              res.writeHead(204, { 'Content-Type': 'image/x-icon' })
+              res.end()
+              return
+            }
+            next()
+          })
+        }
       }
     }
   ],
+  define: {
+    'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL || ''),
+    'import.meta.env.VITE_SUPABASE_ANON_KEY': JSON.stringify(process.env.VITE_SUPABASE_ANON_KEY || ''),
+  },
 })
