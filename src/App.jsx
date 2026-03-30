@@ -8,14 +8,15 @@ import IncomePage from './components/IncomePage'
 import ExpensePage from './components/ExpensePage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
+import CategoriesPage from './components/CategoriesPage'
 import LoginPage from './components/LoginPage'
 import { Plus, LogOut } from 'lucide-react'
 
 const STORAGE_KEY = 'finance_app_react_data'
 
 const DEFAULT_CATEGORIES = {
-  expense: ['Alquiler', 'Comida', 'Transporte', 'Servicios', 'Salud', 'Ocio', 'Compras', 'Otros'],
-  income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Otros']
+  expense: ['Alquiler', 'Comida', 'Transporte', 'Servicios', 'Salud', 'Ocio', 'Compras', 'Gastos Varios'],
+  income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra']
 }
 
 function App() {
@@ -56,8 +57,10 @@ function App() {
   // Load transactions and categories when user changes
   useEffect(() => {
     if (user) {
+      console.log('[App] User logged in, loading data for:', user.email)
       loadData()
     } else {
+      console.log('[App] No user, clearing data')
       setState({ transactions: [], categories: DEFAULT_CATEGORIES, pendingConfirmations: [] })
     }
   }, [user])
@@ -72,29 +75,50 @@ function App() {
   }, [darkMode])
 
   const loadData = async () => {
-    if (!user) return
-
-    // Load categories
-    const { data: categoriesData } = await supabase
-      .from('categories')
-      .select('*')
-      .eq('user_id', user.id)
-
-    if (categoriesData) {
-      const expense = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
-      const income = categoriesData.filter(c => c.type === 'income').map(c => c.name)
-      setState(prev => ({ ...prev, categories: { expense, income } }))
+    if (!user) {
+      console.warn('[Data] No user to load data for')
+      return
     }
 
-    // Load transactions
-    const { data: transactionsData } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('date', { ascending: false })
+    console.log('[Data] Loading data for user:', user.id)
 
-    if (transactionsData) {
-      setState(prev => ({ ...prev, transactions: transactionsData }))
+    try {
+      // Load categories
+      console.log('[Data] Loading categories...')
+      const { data: categoriesData, error: categoriesError } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', user.id)
+
+      if (categoriesError) {
+        console.error('[Data] Categories error:', categoriesError)
+      } else {
+        console.log('[Data] Categories loaded:', categoriesData?.length || 0)
+        if (categoriesData && categoriesData.length > 0) {
+          const expense = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
+          const income = categoriesData.filter(c => c.type === 'income').map(c => c.name)
+          setState(prev => ({ ...prev, categories: { expense, income } }))
+        }
+      }
+
+      // Load transactions
+      console.log('[Data] Loading transactions...')
+      const { data: transactionsData, error: transactionsError } = await supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('date', { ascending: false })
+
+      if (transactionsError) {
+        console.error('[Data] Transactions error:', transactionsError)
+      } else {
+        console.log('[Data] Transactions loaded:', transactionsData?.length || 0)
+        if (transactionsData) {
+          setState(prev => ({ ...prev, transactions: transactionsData }))
+        }
+      }
+    } catch (err) {
+      console.error('[Data] Unexpected error loading data:', err)
     }
   }
 
@@ -147,12 +171,17 @@ function App() {
   }
 
   const addTransaction = async (data) => {
-    if (!user) return
+    if (!user) {
+      console.error('[Transaction] No user logged in')
+      return
+    }
+
+    console.log('[Transaction] Creating transaction:', data)
 
     const transactionData = {
       user_id: user.id,
       name: data.name,
-      amount: data.amount,
+      amount: parseFloat(data.amount),
       type: data.type,
       category: data.category,
       date: data.date,
@@ -161,50 +190,62 @@ function App() {
     }
 
     let resultTransaction
-    if (editingTransaction) {
-      // Update existing transaction
-      const { data: updated, error } = await supabase
-        .from('transactions')
-        .update(transactionData)
-        .eq('id', editingTransaction.id)
-        .select()
-        .single()
-
-      if (error) {
-        console.error('Error updating transaction:', error)
-        return
-      }
-      resultTransaction = updated
-    } else {
-      // Insert new transaction
-      const { data: created, error } = await supabase
-        .from('transactions')
-        .insert([transactionData])
-        .select()
-        .single()
-
-      if (error) {
-        console.error('Error creating transaction:', error)
-        return
-      }
-      resultTransaction = created
-    }
-
-    // Update local state
-    setState(prev => {
+    try {
       if (editingTransaction) {
+        // Update existing transaction
+        console.log('[Transaction] Updating transaction:', editingTransaction.id)
+        const { data: updated, error } = await supabase
+          .from('transactions')
+          .update(transactionData)
+          .eq('id', editingTransaction.id)
+          .select()
+          .single()
+
+        if (error) {
+          console.error('[Transaction] Update error:', error)
+          alert('Error al actualizar: ' + error.message)
+          return
+        }
+        resultTransaction = updated
+        console.log('[Transaction] Updated successfully:', resultTransaction)
+      } else {
+        // Insert new transaction
+        console.log('[Transaction] Inserting new transaction')
+        const { data: created, error } = await supabase
+          .from('transactions')
+          .insert([transactionData])
+          .select()
+          .single()
+
+        if (error) {
+          console.error('[Transaction] Insert error:', error)
+          alert('Error al guardar: ' + error.message)
+          return
+        }
+        resultTransaction = created
+        console.log('[Transaction] Created successfully:', resultTransaction)
+      }
+
+      // Update local state
+      setState(prev => {
+        if (editingTransaction) {
+          return {
+            ...prev,
+            transactions: prev.transactions.map(t => t.id === editingTransaction.id ? resultTransaction : t)
+          }
+        }
         return {
           ...prev,
-          transactions: prev.transactions.map(t => t.id === editingTransaction.id ? resultTransaction : t)
+          transactions: [resultTransaction, ...prev.transactions]
         }
-      }
-      return {
-        ...prev,
-        transactions: [resultTransaction, ...prev.transactions]
-      }
-    })
-    setEditingTransaction(null)
-    setIsModalOpen(false)
+      })
+      setEditingTransaction(null)
+      setIsModalOpen(false)
+      console.log('[Transaction] Local state updated')
+    } catch (err) {
+      console.error('[Transaction] Unexpected error:', err)
+      alert('Error inesperado: ' + err.message)
+    }
   }
 
   const deleteTransaction = async (id) => {
@@ -226,17 +267,127 @@ function App() {
     }))
   }
 
+  // Funciones para gestionar categorías
+  const addCategory = async (name, type) => {
+    if (!user) return
+
+    console.log('[Category] Adding category:', name, type)
+
+    // Verificar si ya existe
+    if (state.categories[type].includes(name)) {
+      alert('Esta categoría ya existe')
+      return
+    }
+
+    // Guardar en Supabase
+    const { data, error } = await supabase
+      .from('categories')
+      .insert([{ user_id: user.id, name, type }])
+      .select()
+      .single()
+
+    if (error) {
+      console.error('[Category] Error adding:', error)
+      alert('Error al guardar: ' + error.message)
+      return
+    }
+
+    // Actualizar estado local
+    setState(prev => ({
+      ...prev,
+      categories: {
+        ...prev.categories,
+        [type]: [...prev.categories[type], name]
+      }
+    }))
+    console.log('[Category] Added successfully:', data)
+  }
+
+  const deleteCategory = async (name, type) => {
+    if (!user) return
+
+    console.log('[Category] Deleting category:', name, type)
+
+    // Eliminar de Supabase
+    const { error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('name', name)
+      .eq('type', type)
+
+    if (error) {
+      console.error('[Category] Error deleting:', error)
+      alert('Error al eliminar: ' + error.message)
+      return
+    }
+
+    // Actualizar estado local
+    setState(prev => ({
+      ...prev,
+      categories: {
+        ...prev.categories,
+        [type]: prev.categories[type].filter(cat => cat !== name)
+      }
+    }))
+    console.log('[Category] Deleted successfully:', name)
+  }
+
+  const editCategory = async (oldName, newName, newType) => {
+    if (!user) return
+
+    console.log('[Category] Editing category:', oldName, '->', newName, newType)
+
+    // Verificar si ya existe
+    if (state.categories[newType].includes(newName) && oldName !== newName) {
+      alert('Esta categoría ya existe')
+      return
+    }
+
+    // Determinar el tipo anterior buscando en las categorías
+    const oldType = state.categories.expense.includes(oldName) ? 'expense' : 'income'
+
+    // Actualizar en Supabase
+    const { error } = await supabase
+      .from('categories')
+      .update({ name: newName, type: newType })
+      .eq('user_id', user.id)
+      .eq('name', oldName)
+
+    if (error) {
+      console.error('[Category] Error editing:', error)
+      alert('Error al actualizar: ' + error.message)
+      return
+    }
+
+    // Actualizar estado local - primero eliminar la antigua
+    setState(prev => ({
+      ...prev,
+      categories: {
+        expense: prev.categories.expense.filter(cat => cat !== oldName),
+        income: prev.categories.income.filter(cat => cat !== oldName)
+      }
+    }))
+    // Luego agregar la nueva
+    setTimeout(() => {
+      setState(prev => ({
+        ...prev,
+        categories: {
+          ...prev.categories,
+          [newType]: [...prev.categories[newType], newName]
+        }
+      }))
+    }, 0)
+    console.log('[Category] Edited successfully')
+  }
+
   const openEditModal = (transaction) => {
     setEditingTransaction(transaction)
     setIsModalOpen(true)
   }
 
-  const currentMonth = new Date().getMonth()
-  const currentYear = new Date().getFullYear()
-  const filteredTransactions = state.transactions.filter(t => {
-    const d = new Date(t.date)
-    return d.getMonth() === currentMonth && d.getFullYear() === currentYear
-  })
+  // Mostrar TODAS las transacciones (sin filtrar por mes)
+  const filteredTransactions = state.transactions
 
   if (loading) {
     return (
@@ -269,12 +420,10 @@ function App() {
             <header className="flex justify-between items-center">
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">
-                  Resumen de <span className="text-accent-primary capitalize">
-                    {new Date().toLocaleDateString('es-PE', { month: 'long' })}
-                  </span>
+                  Dashboard Financiero
                 </h1>
                 <p className="text-slate-400 mt-1">
-                  {new Date().toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                  {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
               </div>
 
@@ -316,6 +465,13 @@ function App() {
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
             categories={state.categories}
+          />
+        ) : view === 'categories' ? (
+          <CategoriesPage
+            categories={state.categories}
+            onAddCategory={addCategory}
+            onDeleteCategory={deleteCategory}
+            onEditCategory={editCategory}
           />
         ) : view === 'settings' ? (
           <SettingsPage

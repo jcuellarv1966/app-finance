@@ -41,71 +41,71 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="glass-card w-full max-w-xl rounded-3xl p-8 shadow-2xl relative border-white/10">
-        <button 
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 overflow-y-auto">
+      <div className="glass-card w-full max-w-2xl rounded-3xl p-6 my-8 shadow-2xl relative border-white/10">
+        <button
           onClick={onClose}
-          className="absolute top-6 right-6 text-slate-500 hover:text-white transition-colors"
+          className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors z-10"
         >
-          <XCircle size={28} />
+          <XCircle size={24} />
         </button>
 
-        <h2 className="text-2xl font-bold mb-8 flex items-center gap-3">
-          <CheckCircle2 className="text-accent-primary" />
+        <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
+          <CheckCircle2 className="text-accent-primary" size={24} />
           {initialData ? 'Editar Registro' : 'Nuevo Registro'}
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</label>
-              <select 
+              <select
                 id="type"
                 value={formData.type}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
                 required
               >
                 <option value="income">Ingreso</option>
                 <option value="expense">Gasto</option>
               </select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Importe (€)</label>
-              <input 
+              <input
                 id="amount"
                 type="number"
                 step="0.01"
                 value={formData.amount}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
                 placeholder="0.00"
                 required
               />
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre / Concepto</label>
-            <input 
+            <input
               id="name"
               type="text"
               value={formData.name}
               onChange={handleChange}
-              className="glass-input w-full"
+              className="glass-input w-full text-sm"
               placeholder="Ej. Alquiler, Sueldo..."
               required
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría</label>
-              <select 
+              <select
                 id="category"
                 value={formData.category}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
                 required
               >
                 {categories[formData.type].map(cat => (
@@ -113,38 +113,38 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
                 ))}
               </select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Subcategoría</label>
-              <input 
+              <input
                 id="subcategory"
                 type="text"
                 value={formData.subcategory}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
                 placeholder="Opcional"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
-              <input 
+              <input
                 id="date"
                 type="date"
                 value={formData.date}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
                 required
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Frecuencia</label>
-              <select 
+              <select
                 id="frequency"
                 value={formData.frequency}
                 onChange={handleChange}
-                className="glass-input w-full"
+                className="glass-input w-full text-sm"
               >
                 <option value="once">Una vez</option>
                 <option value="daily">Diario</option>
@@ -155,29 +155,29 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Notas</label>
-            <textarea 
+            <textarea
               id="notes"
-              rows="3"
+              rows="2"
               value={formData.notes}
               onChange={handleChange}
-              className="glass-input w-full resize-none"
+              className="glass-input w-full resize-none text-sm"
               placeholder="Detalles adicionales..."
             />
           </div>
 
-          <div className="flex gap-4 pt-4">
-            <button 
+          <div className="flex gap-4 pt-2">
+            <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-4 px-6 rounded-2xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all"
+              className="flex-1 py-3 px-4 rounded-xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all text-sm"
             >
               Cancelar
             </button>
-            <button 
+            <button
               type="submit"
-              className="flex-1 py-4 px-6 rounded-2xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20"
+              className="flex-1 py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
             >
               Guardar Registro
             </button>
