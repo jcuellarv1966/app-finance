@@ -1,0 +1,18 @@
+{
+    auto_https off
+    admin off
+}
+
+:80 {
+    root * /app/dist
+    file_server
+    
+    try_files {path} /index.html
+    
+    @favicon {
+        path /favicon.ico
+    }
+    respond @favicon 204
+    
+    encode gzip
+}
