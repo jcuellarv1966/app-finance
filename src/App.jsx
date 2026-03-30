@@ -99,23 +99,33 @@ function App() {
   }
 
   const handleLogin = async (email, password) => {
+    console.log('[Login] Attempting login for:', email)
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+
     if (error) {
+      console.error('[Login] Error:', error.message, 'Status:', error.status)
       return { success: false, message: error.message }
     }
+
+    console.log('[Login] Success:', data.user.email)
     setUser(data.user)
     return { success: true }
   }
 
   const handleSignup = async (userData) => {
+    console.log('[Signup] Attempting signup for:', userData.email)
     const { data, error } = await supabase.auth.signUp({
       email: userData.email,
       password: userData.password,
       options: { data: { full_name: userData.name } }
     })
+
     if (error) {
+      console.error('[Signup] Error:', error.message, 'Status:', error.status, 'Details:', error)
       return { success: false, message: error.message }
     }
+
+    console.log('[Signup] Success:', data)
     setUser(data.user)
     return { success: true }
   }

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 // Supabase backend configuration
 // Primary: http://appfinance-supabase-557108-62-72-8-25.traefik.me (verified working - returns 401 which is OK)
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'http://appfinance-supabase-557108-62-72-8-25.traefik.me'
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzQ3NTE5NDcsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.BJ2e2_ImPM-UmQ1-4ZFNQbFqwnPKUp0_Cf5ov6QXz0o'
 
 console.log('[Supabase] Initializing client with URL:', supabaseUrl)
 
