@@ -13,7 +13,7 @@ CONTAINER_NAME="app-finance-frontend"
 PORT=8080
 
 # Supabase Configuration (verified working)
-SUPABASE_URL="http://appfinance-supabase-557108-62-72-8-25.traefik.me"
+SUPABASE_URL="https://appfinance-supabase-557108-62-72-8-25.traefik.me"
 SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzQ3NTE5NDcsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.BJ2e2_ImPM-UmQ1-4ZFNQbFqwnPKUp0_Cf5ov6QXz0o"
 
 # Stop and remove existing container
