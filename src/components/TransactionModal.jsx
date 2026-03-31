@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { XCircle, CheckCircle2 } from 'lucide-react'
+import { XCircle, CheckCircle2, Calendar } from 'lucide-react'
 
 // Helper to get date in local timezone without timezone issues
 const getLocalDateString = (date = new Date()) => {
@@ -137,14 +137,17 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
-              <input
-                id="date"
-                type="date"
-                value={formData.date}
-                onChange={handleChange}
-                className="glass-input w-full text-sm"
-                required
-              />
+              <div className="relative flex items-center">
+                <input
+                  id="date"
+                  type="date"
+                  value={formData.date}
+                  onChange={handleChange}
+                  className="glass-input w-full text-sm pr-8 appearance-none"
+                  required
+                />
+                <Calendar size={16} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Frecuencia</label>

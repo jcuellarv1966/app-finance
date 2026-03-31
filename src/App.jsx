@@ -10,7 +10,7 @@ import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
 import LoginPage from './components/LoginPage'
-import { Plus, LogOut } from 'lucide-react'
+import { Plus, LogOut, Calendar } from 'lucide-react'
 
 const STORAGE_KEY = 'finance_app_react_data'
 
@@ -449,20 +449,26 @@ function App() {
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
                   <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
-                  <input
-                    type="date"
-                    value={dateFilter.startDate}
-                    onChange={(e) => setDateFilter(prev => ({ ...prev, startDate: e.target.value }))}
-                    className="bg-transparent text-sm text-white focus:outline-none"
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      type="date"
+                      value={dateFilter.startDate}
+                      onChange={(e) => setDateFilter(prev => ({ ...prev, startDate: e.target.value }))}
+                      className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                    />
+                    <Calendar size={16} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  </div>
                   <span className="text-slate-600">|</span>
                   <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
-                  <input
-                    type="date"
-                    value={dateFilter.endDate}
-                    onChange={(e) => setDateFilter(prev => ({ ...prev, endDate: e.target.value }))}
-                    className="bg-transparent text-sm text-white focus:outline-none"
-                  />
+                  <div className="relative flex items-center">
+                    <input
+                      type="date"
+                      value={dateFilter.endDate}
+                      onChange={(e) => setDateFilter(prev => ({ ...prev, endDate: e.target.value }))}
+                      className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                    />
+                    <Calendar size={16} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                  </div>
                 </div>
                 <button
                   onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}

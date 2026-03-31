@@ -118,20 +118,26 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
             <Calendar size={16} className="text-slate-500" />
             <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
-            <input
-              type="date"
-              value={headerStartDate}
-              onChange={(e) => setHeaderStartDate(e.target.value)}
-              className="bg-transparent text-sm text-white focus:outline-none"
-            />
+            <div className="relative flex items-center">
+              <input
+                type="date"
+                value={headerStartDate}
+                onChange={(e) => setHeaderStartDate(e.target.value)}
+                className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+              />
+              <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
             <span className="text-slate-600">|</span>
             <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
-            <input
-              type="date"
-              value={headerEndDate}
-              onChange={(e) => setHeaderEndDate(e.target.value)}
-              className="bg-transparent text-sm text-white focus:outline-none"
-            />
+            <div className="relative flex items-center">
+              <input
+                type="date"
+                value={headerEndDate}
+                onChange={(e) => setHeaderEndDate(e.target.value)}
+                className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+              />
+              <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
             {(headerStartDate || headerEndDate) && (
               <button
                 onClick={() => { setHeaderStartDate(''); setHeaderEndDate(''); }}
@@ -184,20 +190,26 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
               <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
-              <input
-                type="date"
-                value={tableStartDate}
-                onChange={(e) => setTableStartDate(e.target.value)}
-                className="bg-transparent text-sm text-white focus:outline-none"
-              />
+              <div className="relative flex items-center">
+                <input
+                  type="date"
+                  value={tableStartDate}
+                  onChange={(e) => setTableStartDate(e.target.value)}
+                  className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-7"
+                />
+                <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
               <span className="text-slate-600">|</span>
               <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
-              <input
-                type="date"
-                value={tableEndDate}
-                onChange={(e) => setTableEndDate(e.target.value)}
-                className="bg-transparent text-sm text-white focus:outline-none"
-              />
+              <div className="relative flex items-center">
+                <input
+                  type="date"
+                  value={tableEndDate}
+                  onChange={(e) => setTableEndDate(e.target.value)}
+                  className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-7"
+                />
+                <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
               {(tableStartDate || tableEndDate) && (
                 <button
                   onClick={() => { setTableStartDate(''); setTableEndDate(''); }}

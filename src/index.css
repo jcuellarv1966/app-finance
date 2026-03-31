@@ -9,7 +9,7 @@
 @layer base {
   body {
     @apply bg-[#010101] text-slate-100 font-sans min-h-screen overflow-x-hidden;
-    background-image: 
+    background-image:
       radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
       radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
   }
@@ -19,7 +19,7 @@
   .glass-card {
     @apply backdrop-blur-xl bg-white/5 border border-white/10 shadow-2xl;
   }
-  
+
   .dark .glass-card {
     @apply bg-zinc-900/40 border-white/5;
   }
@@ -62,4 +62,20 @@
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Date input calendar button - MUST be outside @layer to override defaults */
+input[type="date"] {
+  color-scheme: dark !important;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) !important;
+  opacity: 1 !important;
+  cursor: pointer !important;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-radius: 4px !important;
 }
