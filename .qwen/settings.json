@@ -11,7 +11,8 @@
       "Bash(expect *)",
       "Bash(find *)",
       "Bash(cat *)",
-      "Bash(security *)"
+      "Bash(security *)",
+      "Bash(rm *)"
     ]
   },
   "$version": 3
