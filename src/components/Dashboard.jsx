@@ -12,7 +12,7 @@ import {
   BarElement
 } from 'chart.js'
 import { Bar, Doughnut } from 'react-chartjs-2'
-import { formatCurrency, getDayFromDate } from '../utils/format'
+import { formatCurrency, parseDate } from '../utils/format'
 
 ChartJS.register(
   CategoryScale,
@@ -27,26 +27,53 @@ ChartJS.register(
   BarElement
 )
 
-const Dashboard = ({ transactions }) => {
-  const income = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
-  const expense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
+const Dashboard = ({ transactions, dateFilter }) => {
+  // Filter transactions by date range
+  const filteredTransactions = transactions.filter(t => {
+    const tDate = t.date
+    return tDate >= dateFilter.startDate && tDate <= dateFilter.endDate
+  })
+
+  const income = filteredTransactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
+  const expense = filteredTransactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
   const balance = income - expense
 
   // Cashflow Chart Data
   const dailyData = {}
-  transactions.forEach(t => {
-    const day = getDayFromDate(t.date)
-    if (!dailyData[day]) dailyData[day] = { income: 0, expense: 0 }
-    dailyData[day][t.type] += t.amount
+  filteredTransactions.forEach(t => {
+    const { year, month, day } = parseDate(t.date)
+    const key = `${day}-${month}`
+    if (!dailyData[key]) dailyData[key] = { income: 0, expense: 0 }
+    dailyData[key][t.type] += t.amount
   })
 
-  const labels = Array.from({ length: 31 }, (_, i) => i + 1)
+  // Category Chart Data
+  const catData = {}
+  filteredTransactions.filter(t => t.type === 'expense').forEach(t => {
+    catData[t.category] = (catData[t.category] || 0) + t.amount
+  })
+
+  // Generate dynamic labels based on date range
+  const startDateObj = new Date(dateFilter.startDate + 'T00:00:00')
+  const endDateObj = new Date(dateFilter.endDate + 'T00:00:00')
+  const daysInRange = Math.ceil((endDateObj - startDateObj) / (1000 * 60 * 60 * 24)) + 1
+  const labels = Array.from({ length: daysInRange }, (_, i) => {
+    const d = new Date(startDateObj)
+    d.setDate(d.getDate() + i)
+    return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  })
+
   const cashflowData = {
     labels,
     datasets: [
       {
         label: 'Ingresos',
-        data: labels.map(l => dailyData[l]?.income || 0),
+        data: labels.map((day, idx) => {
+          const d = new Date(startDateObj)
+          d.setDate(d.getDate() + idx)
+          const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          return dailyData[day]?.income || 0
+        }),
         backgroundColor: 'rgba(16, 185, 129, 0.8)',
         borderColor: '#10b981',
         borderWidth: 1,
@@ -55,7 +82,12 @@ const Dashboard = ({ transactions }) => {
       },
       {
         label: 'Gastos',
-        data: labels.map(l => dailyData[l]?.expense || 0),
+        data: labels.map((day, idx) => {
+          const d = new Date(startDateObj)
+          d.setDate(d.getDate() + idx)
+          const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+          return dailyData[day]?.expense || 0
+        }),
         backgroundColor: 'rgba(244, 63, 94, 0.8)',
         borderColor: '#f43f5e',
         borderWidth: 1,
@@ -64,12 +96,6 @@ const Dashboard = ({ transactions }) => {
       }
     ]
   }
-
-  // Category Chart Data
-  const catData = {}
-  transactions.filter(t => t.type === 'expense').forEach(t => {
-    catData[t.category] = (catData[t.category] || 0) + t.amount
-  })
 
   const categoryData = {
     labels: Object.keys(catData),

@@ -1,14 +1,71 @@
-import { useState } from 'react'
-import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp } from 'lucide-react'
+import { useState, useMemo, useEffect } from 'react'
+import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp, Calendar } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
 
 const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
 
-  const incomeTransactions = transactions.filter(t => t.type === 'income')
+  // Initialize date filters from localStorage or empty string
+  const [headerStartDate, setHeaderStartDate] = useState(() => {
+    return localStorage.getItem('income_header_start_date') || ''
+  })
+  const [headerEndDate, setHeaderEndDate] = useState(() => {
+    return localStorage.getItem('income_header_end_date') || ''
+  })
+  const [tableStartDate, setTableStartDate] = useState(() => {
+    return localStorage.getItem('income_table_start_date') || ''
+  })
+  const [tableEndDate, setTableEndDate] = useState(() => {
+    return localStorage.getItem('income_table_end_date') || ''
+  })
 
-  // Summaries
+  // Persist date filters to localStorage
+  useEffect(() => {
+    localStorage.setItem('income_header_start_date', headerStartDate)
+  }, [headerStartDate])
+
+  useEffect(() => {
+    localStorage.setItem('income_header_end_date', headerEndDate)
+  }, [headerEndDate])
+
+  useEffect(() => {
+    localStorage.setItem('income_table_start_date', tableStartDate)
+  }, [tableStartDate])
+
+  useEffect(() => {
+    localStorage.setItem('income_table_end_date', tableEndDate)
+  }, [tableEndDate])
+
+  const incomeTransactions = useMemo(() => transactions.filter(t => t.type === 'income'), [transactions])
+
+  // Filter by date range (header filter)
+  const filteredByDate = useMemo(() => {
+    return incomeTransactions.filter(t => {
+      if (!headerStartDate && !headerEndDate) return true
+      if (headerStartDate && headerEndDate) {
+        return t.date >= headerStartDate && t.date <= headerEndDate
+      }
+      if (headerStartDate) return t.date >= headerStartDate
+      if (headerEndDate) return t.date <= headerEndDate
+      return true
+    })
+  }, [incomeTransactions, headerStartDate, headerEndDate])
+
+  // Filter by table date range
+  const filteredByTableDate = useMemo(() => {
+    return filteredByDate.filter(t => {
+      if (!tableStartDate && !tableEndDate) return true
+      if (tableStartDate && tableEndDate) {
+        return t.date >= tableStartDate && t.date <= tableEndDate
+      }
+      if (tableStartDate) return t.date >= tableStartDate
+      if (tableEndDate) return t.date <= tableEndDate
+      return true
+    })
+  }, [filteredByDate, tableStartDate, tableEndDate])
+
+  // Summaries (based on filtered transactions)
   const today = new Date()
   const currentMonth = today.getMonth()
   const currentYear = today.getFullYear()
@@ -18,23 +75,23 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
 
   const janFirst = new Date(currentYear, 0, 1)
 
-  const weeklyIncome = incomeTransactions
+  const weeklyIncome = filteredByDate
     .filter(t => new Date(t.date) >= sevenDaysAgo)
     .reduce((sum, t) => sum + t.amount, 0)
 
-  const monthlyIncome = incomeTransactions
+  const monthlyIncome = filteredByDate
     .filter(t => {
       const d = new Date(t.date)
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear
     })
     .reduce((sum, t) => sum + t.amount, 0)
 
-  const yearlyIncome = incomeTransactions
+  const yearlyIncome = filteredByDate
     .filter(t => new Date(t.date) >= janFirst)
     .reduce((sum, t) => sum + t.amount, 0)
 
   // Filtering & Sorting
-  const filtered = incomeTransactions
+  const filtered = filteredByTableDate
     .filter(t => t.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {
       if (sort === 'newest') return new Date(b.date) - new Date(a.date)
@@ -46,7 +103,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <header className="flex justify-between items-end">
+      <header className="flex flex-col md:flex-row justify-between items-end gap-4">
         <div>
           <h2 className="text-3xl font-bold flex items-center gap-3">
             <TrendingUp className="text-income" size={32} />
@@ -54,13 +111,41 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </h2>
           <p className="text-slate-400 mt-1">Control detallado de tus entradas de capital</p>
         </div>
-        <button
-          onClick={onAdd}
-          className="flex items-center gap-2 bg-income hover:bg-emerald-600 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
-        >
-          <Plus size={20} />
-          Nuevo Ingreso
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
+            <Calendar size={16} className="text-slate-500" />
+            <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
+            <input
+              type="date"
+              value={headerStartDate}
+              onChange={(e) => setHeaderStartDate(e.target.value)}
+              className="bg-transparent text-sm text-white focus:outline-none"
+            />
+            <span className="text-slate-600">|</span>
+            <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
+            <input
+              type="date"
+              value={headerEndDate}
+              onChange={(e) => setHeaderEndDate(e.target.value)}
+              className="bg-transparent text-sm text-white focus:outline-none"
+            />
+            {(headerStartDate || headerEndDate) && (
+              <button
+                onClick={() => { setHeaderStartDate(''); setHeaderEndDate(''); }}
+                className="text-xs text-slate-400 hover:text-white ml-2"
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+          <button
+            onClick={onAdd}
+            className="flex items-center gap-2 bg-income hover:bg-emerald-600 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+          >
+            <Plus size={20} />
+            Nuevo Ingreso
+          </button>
+        </div>
       </header>
 
       {/* Summary Cards */}
@@ -93,18 +178,45 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <ArrowUpDown size={18} className="text-slate-500" />
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className="glass-input min-w-[180px]"
-            >
-              <option value="newest">Más recientes</option>
-              <option value="oldest">Más antiguos</option>
-              <option value="highest">Mayor importe</option>
-              <option value="lowest">Menor importe</option>
-            </select>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+              <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
+              <input
+                type="date"
+                value={tableStartDate}
+                onChange={(e) => setTableStartDate(e.target.value)}
+                className="bg-transparent text-sm text-white focus:outline-none"
+              />
+              <span className="text-slate-600">|</span>
+              <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
+              <input
+                type="date"
+                value={tableEndDate}
+                onChange={(e) => setTableEndDate(e.target.value)}
+                className="bg-transparent text-sm text-white focus:outline-none"
+              />
+              {(tableStartDate || tableEndDate) && (
+                <button
+                  onClick={() => { setTableStartDate(''); setTableEndDate(''); }}
+                  className="text-xs text-slate-400 hover:text-white ml-1"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <ArrowUpDown size={18} className="text-slate-500" />
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+                className="glass-input min-w-[180px]"
+              >
+                <option value="newest">Más recientes</option>
+                <option value="oldest">Más antiguos</option>
+                <option value="highest">Mayor importe</option>
+                <option value="lowest">Menor importe</option>
+              </select>
+            </div>
           </div>
         </div>
 

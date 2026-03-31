@@ -19,6 +19,19 @@ const DEFAULT_CATEGORIES = {
   income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra']
 }
 
+// Helper para obtener fecha inicial del mes actual
+const getStartOfMonth = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+}
+
+// Helper para obtener fecha final del mes actual
+const getEndOfMonth = () => {
+  const now = new Date()
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+}
+
 function App() {
   const [state, setState] = useState({
     transactions: [],
@@ -32,6 +45,12 @@ function App() {
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_theme`)
     return saved ? JSON.parse(saved) : true
+  })
+
+  // Date filter state
+  const [dateFilter, setDateFilter] = useState({
+    startDate: getStartOfMonth(),
+    endDate: getEndOfMonth()
   })
 
   // Auth State
@@ -417,7 +436,7 @@ function App() {
       <main className="flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto">
         {view === 'dashboard' ? (
           <>
-            <header className="flex justify-between items-center">
+            <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">
                   Dashboard Financiero
@@ -427,16 +446,39 @@ function App() {
                 </p>
               </div>
 
-              <button
-                onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}
-                className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary px-6 py-3 rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
-              >
-                <Plus size={20} />
-                Añadir Registro
-              </button>
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
+                  <input
+                    type="date"
+                    value={dateFilter.startDate}
+                    onChange={(e) => setDateFilter(prev => ({ ...prev, startDate: e.target.value }))}
+                    className="bg-transparent text-sm text-white focus:outline-none"
+                  />
+                  <span className="text-slate-600">|</span>
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
+                  <input
+                    type="date"
+                    value={dateFilter.endDate}
+                    onChange={(e) => setDateFilter(prev => ({ ...prev, endDate: e.target.value }))}
+                    className="bg-transparent text-sm text-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}
+                  className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary px-6 py-3 rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
+                >
+                  <Plus size={20} />
+                  Añadir Registro
+                </button>
+              </div>
             </header>
 
-            <Dashboard transactions={filteredTransactions} />
+            <Dashboard
+              transactions={filteredTransactions}
+              dateFilter={dateFilter}
+              onDateFilterChange={setDateFilter}
+            />
 
             <TransactionList
               transactions={filteredTransactions}

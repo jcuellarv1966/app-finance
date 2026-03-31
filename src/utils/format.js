@@ -7,7 +7,7 @@ export const formatCurrency = (val) => {
 }
 
 // Parse date string YYYY-MM-DD without timezone issues
-const parseDate = (dateStr) => {
+export const parseDate = (dateStr) => {
   const [year, month, day] = dateStr.split('-')
   return { year, month, day }
 }
