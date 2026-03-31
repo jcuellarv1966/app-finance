@@ -1,12 +1,7 @@
 import { Edit3, Trash2, ArrowUpCircle, ArrowDownCircle, Filter } from 'lucide-react'
-import { formatCurrency } from '../utils/format'
+import { formatCurrency, formatDateShort } from '../utils/format'
 
 const TransactionList = ({ transactions, onDelete, onEdit }) => {
-  const formatDateShort = (dateStr) => {
-    const d = new Date(dateStr)
-    return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })
-  }
-
   return (
     <div className="glass-card rounded-3xl p-8 animate-in slide-in-from-bottom-5 duration-700">
       <div className="flex justify-between items-center mb-8">
@@ -30,7 +25,7 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {transactions.sort((a,b) => new Date(b.date) - new Date(a.date)).map((t) => (
+            {transactions.sort((a, b) => new Date(b.date) - new Date(a.date)).map((t) => (
               <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
                 <td className="py-5 px-4 text-sm text-slate-400 font-medium">{formatDateShort(t.date)}</td>
                 <td className="py-5 px-4 font-semibold text-slate-100">{t.name}</td>
@@ -45,13 +40,13 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
                 </td>
                 <td className="py-5 px-4 text-right">
                   <div className="flex justify-end gap-2 transition-opacity">
-                    <button 
+                    <button
                       onClick={() => onEdit(t)}
                       className="p-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-slate-400 hover:text-white transition-all shadow-xl"
                     >
                       <Edit3 size={16} />
                     </button>
-                    <button 
+                    <button
                       onClick={() => onDelete(t.id)}
                       className="p-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all shadow-xl"
                     >
@@ -63,7 +58,7 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
             ))}
           </tbody>
         </table>
-        
+
         {transactions.length === 0 && (
           <div className="py-20 text-center space-y-4">
             <p className="text-slate-500 font-medium">No hay registros para este período.</p>

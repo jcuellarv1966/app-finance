@@ -1,26 +1,26 @@
-import { 
-  Chart as ChartJS, 
-  CategoryScale, 
-  LinearScale, 
-  PointElement, 
-  LineElement, 
-  Title, 
-  Tooltip, 
-  Legend, 
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
   ArcElement,
   Filler
 } from 'chart.js'
 import { Line, Doughnut } from 'react-chartjs-2'
-import { formatCurrency } from '../utils/format'
+import { formatCurrency, getDayFromDate } from '../utils/format'
 
 ChartJS.register(
-  CategoryScale, 
-  LinearScale, 
-  PointElement, 
-  LineElement, 
-  Title, 
-  Tooltip, 
-  Legend, 
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
   ArcElement,
   Filler
 )
@@ -33,12 +33,12 @@ const Dashboard = ({ transactions }) => {
   // Cashflow Chart Data
   const dailyData = {}
   transactions.forEach(t => {
-    const day = new Date(t.date).getDate()
+    const day = getDayFromDate(t.date)
     if (!dailyData[day]) dailyData[day] = { income: 0, expense: 0 }
     dailyData[day][t.type] += t.amount
   })
 
-  const labels = Array.from({length: 31}, (_, i) => i + 1)
+  const labels = Array.from({ length: 31 }, (_, i) => i + 1)
   const cashflowData = {
     labels,
     datasets: [
@@ -115,7 +115,7 @@ const Dashboard = ({ transactions }) => {
         <div className="glass-card rounded-3xl p-8">
           <h3 className="text-lg font-bold mb-6">Categorías</h3>
           <div className="h-[300px]">
-            <Doughnut data={categoryData} options={{...commonOptions, plugins: { legend: { display: true, position: 'bottom', labels: { color: '#94a3b8' } } } }} />
+            <Doughnut data={categoryData} options={{ ...commonOptions, plugins: { legend: { display: true, position: 'bottom', labels: { color: '#94a3b8' } } } }} />
           </div>
         </div>
       </div>

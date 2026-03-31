@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp } from 'lucide-react'
-import { formatCurrency } from '../utils/format'
+import { formatCurrency, formatDateShort } from '../utils/format'
 
 const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const [search, setSearch] = useState('')
@@ -12,7 +12,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const today = new Date()
   const currentMonth = today.getMonth()
   const currentYear = today.getFullYear()
-  
+
   const sevenDaysAgo = new Date()
   sevenDaysAgo.setDate(today.getDate() - 7)
 
@@ -54,7 +54,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </h2>
           <p className="text-slate-400 mt-1">Control detallado de tus entradas de capital</p>
         </div>
-        <button 
+        <button
           onClick={onAdd}
           className="flex items-center gap-2 bg-income hover:bg-emerald-600 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
         >
@@ -84,7 +84,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
         <div className="flex flex-col md:flex-row justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
-            <input 
+            <input
               type="text"
               placeholder="Buscar por nombre..."
               value={search}
@@ -92,10 +92,10 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               className="glass-input w-full pl-12"
             />
           </div>
-          
+
           <div className="flex items-center gap-3">
             <ArrowUpDown size={18} className="text-slate-500" />
-            <select 
+            <select
               value={sort}
               onChange={(e) => setSort(e.target.value)}
               className="glass-input min-w-[180px]"
@@ -123,7 +123,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               {filtered.map(t => (
                 <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
                   <td className="px-4 py-4 text-sm text-slate-400">
-                    {new Date(t.date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {formatDateShort(t.date)}
                   </td>
                   <td className="px-4 py-4 font-semibold text-slate-100">{t.name}</td>
                   <td className="px-4 py-4">
@@ -136,13 +136,13 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
                   </td>
                   <td className="px-4 py-4 text-right">
                     <div className="flex justify-end gap-2 transition-opacity">
-                      <button 
+                      <button
                         onClick={() => onEdit(t)}
                         className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
                       >
                         <Edit3 size={16} />
                       </button>
-                      <button 
+                      <button
                         onClick={() => onDelete(t.id)}
                         className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
                       >
@@ -154,7 +154,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               ))}
             </tbody>
           </table>
-          
+
           {filtered.length === 0 && (
             <div className="py-20 text-center text-slate-500">
               No se encontraron ingresos que coincidan con la búsqueda.

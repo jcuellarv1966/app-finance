@@ -1,6 +1,14 @@
 import { useState, useEffect } from 'react'
 import { XCircle, CheckCircle2 } from 'lucide-react'
 
+// Helper to get date in local timezone without timezone issues
+const getLocalDateString = (date = new Date()) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }) => {
   const [formData, setFormData] = useState({
     type: 'expense',
@@ -8,7 +16,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
     name: '',
     category: '',
     subcategory: '',
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalDateString(),
     frequency: 'once',
     notes: ''
   })
