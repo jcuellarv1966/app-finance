@@ -101,6 +101,9 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
       return 0
     })
 
+  // Calculate total amount
+  const totalAmount = filtered.reduce((sum, t) => sum + t.amount, 0)
+
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <header className="flex flex-col md:flex-row justify-between items-end gap-4">
@@ -265,6 +268,15 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-white/10">
+                <td colSpan="3" className="px-4 py-4 text-right font-bold text-white">TOTAL:</td>
+                <td className="px-4 py-4 text-right font-bold text-expense text-xl">
+                  {formatCurrency(totalAmount)}
+                </td>
+                <td></td>
+              </tr>
+            </tfoot>
           </table>
 
           {filtered.length === 0 && (

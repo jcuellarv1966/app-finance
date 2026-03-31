@@ -2,6 +2,11 @@ import { Edit3, Trash2, ArrowUpCircle, ArrowDownCircle, Filter } from 'lucide-re
 import { formatCurrency, formatDateShort } from '../utils/format'
 
 const TransactionList = ({ transactions, onDelete, onEdit }) => {
+  // Calculate totals
+  const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
+  const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
+  const netBalance = totalIncome - totalExpense
+
   return (
     <div className="glass-card rounded-3xl p-8 animate-in slide-in-from-bottom-5 duration-700">
       <div className="flex justify-between items-center mb-8">
@@ -57,6 +62,21 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
               </tr>
             ))}
           </tbody>
+          <tfoot>
+            <tr className="border-t-2 border-white/10">
+              <td colSpan="4" className="px-4 py-4 text-right font-bold text-white">TOTALES:</td>
+              <td className="px-4 py-4 text-right">
+                <div className="flex flex-col gap-1 items-end">
+                  <div className="text-xs text-slate-400">Ingresos: <span className="text-income font-bold">{formatCurrency(totalIncome)}</span></div>
+                  <div className="text-xs text-slate-400">Gastos: <span className="text-expense font-bold">{formatCurrency(totalExpense)}</span></div>
+                  <div className="text-sm text-white font-bold border-t border-white/10 pt-1 mt-1">
+                    Neto: <span className={netBalance >= 0 ? 'text-income' : 'text-expense'}>{formatCurrency(netBalance)}</span>
+                  </div>
+                </div>
+              </td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
 
         {transactions.length === 0 && (
