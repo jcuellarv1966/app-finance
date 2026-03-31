@@ -12,7 +12,9 @@
       "Bash(find *)",
       "Bash(cat *)",
       "Bash(security *)",
-      "Bash(rm *)"
+      "Bash(rm *)",
+      "Bash(lsof *)",
+      "Bash(xargs *)"
     ]
   },
   "$version": 3
