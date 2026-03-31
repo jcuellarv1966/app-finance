@@ -14,7 +14,12 @@
       "Bash(security *)",
       "Bash(rm *)",
       "Bash(lsof *)",
-      "Bash(xargs *)"
+      "Bash(xargs *)",
+      "Read(//Users/jorgeeduardocuellarvelasquez/Library/CloudStorage/OneDrive-Personal/_Wks_CuellarVJorgeEduardo_Esenciales/_ContabilidadPersonal/**)",
+      "Bash(python3 *)",
+      "Bash(pip3 install *)",
+      "Bash(node *)",
+      "Bash(npm *)"
     ]
   },
   "$version": 3
