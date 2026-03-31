@@ -8,9 +8,10 @@ import {
   Tooltip,
   Legend,
   ArcElement,
-  Filler
+  Filler,
+  BarElement
 } from 'chart.js'
-import { Line, Doughnut } from 'react-chartjs-2'
+import { Bar, Doughnut } from 'react-chartjs-2'
 import { formatCurrency, getDayFromDate } from '../utils/format'
 
 ChartJS.register(
@@ -22,7 +23,8 @@ ChartJS.register(
   Tooltip,
   Legend,
   ArcElement,
-  Filler
+  Filler,
+  BarElement
 )
 
 const Dashboard = ({ transactions }) => {
@@ -45,18 +47,20 @@ const Dashboard = ({ transactions }) => {
       {
         label: 'Ingresos',
         data: labels.map(l => dailyData[l]?.income || 0),
+        backgroundColor: 'rgba(16, 185, 129, 0.8)',
         borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-        fill: true,
-        tension: 0.4
+        borderWidth: 1,
+        barPercentage: 0.8,
+        categoryPercentage: 0.9
       },
       {
         label: 'Gastos',
         data: labels.map(l => dailyData[l]?.expense || 0),
+        backgroundColor: 'rgba(244, 63, 94, 0.8)',
         borderColor: '#f43f5e',
-        backgroundColor: 'rgba(244, 63, 94, 0.1)',
-        fill: true,
-        tension: 0.4
+        borderWidth: 1,
+        barPercentage: 0.8,
+        categoryPercentage: 0.9
       }
     ]
   }
@@ -109,7 +113,7 @@ const Dashboard = ({ transactions }) => {
         <div className="lg:col-span-2 glass-card rounded-3xl p-8">
           <h3 className="text-lg font-bold mb-6">Flujo de Caja</h3>
           <div className="h-[300px]">
-            <Line data={cashflowData} options={commonOptions} />
+            <Bar data={cashflowData} options={commonOptions} />
           </div>
         </div>
         <div className="glass-card rounded-3xl p-8">
