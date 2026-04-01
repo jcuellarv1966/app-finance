@@ -47,9 +47,9 @@ const RecurringPage = ({ transactions, onDelete, onEdit, onAdd, categories }) =>
         </div>
         <button 
           onClick={onAdd}
-          className="flex items-center gap-2 bg-accent-secondary hover:bg-violet-700 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-violet-500/20 active:scale-95"
+          className="flex items-center gap-2 bg-accent-secondary hover:bg-violet-700 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all shadow-lg shadow-violet-500/20 active:scale-95"
         >
-          <Plus size={20} />
+          <Plus size={18} />
           Nuevo Recurrente
         </button>
       </header>

@@ -13,12 +13,6 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const [headerEndDate, setHeaderEndDate] = useState(() => {
     return localStorage.getItem('income_header_end_date') || ''
   })
-  const [tableStartDate, setTableStartDate] = useState(() => {
-    return localStorage.getItem('income_table_start_date') || ''
-  })
-  const [tableEndDate, setTableEndDate] = useState(() => {
-    return localStorage.getItem('income_table_end_date') || ''
-  })
 
   // Persist date filters to localStorage
   useEffect(() => {
@@ -28,14 +22,6 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   useEffect(() => {
     localStorage.setItem('income_header_end_date', headerEndDate)
   }, [headerEndDate])
-
-  useEffect(() => {
-    localStorage.setItem('income_table_start_date', tableStartDate)
-  }, [tableStartDate])
-
-  useEffect(() => {
-    localStorage.setItem('income_table_end_date', tableEndDate)
-  }, [tableEndDate])
 
   const incomeTransactions = useMemo(() => transactions.filter(t => t.type === 'income'), [transactions])
 
@@ -52,18 +38,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
     })
   }, [incomeTransactions, headerStartDate, headerEndDate])
 
-  // Filter by table date range
-  const filteredByTableDate = useMemo(() => {
-    return filteredByDate.filter(t => {
-      if (!tableStartDate && !tableEndDate) return true
-      if (tableStartDate && tableEndDate) {
-        return t.date >= tableStartDate && t.date <= tableEndDate
-      }
-      if (tableStartDate) return t.date >= tableStartDate
-      if (tableEndDate) return t.date <= tableEndDate
-      return true
-    })
-  }, [filteredByDate, tableStartDate, tableEndDate])
+
 
   // Summaries (based on filtered transactions)
   const today = new Date()
@@ -91,7 +66,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
     .reduce((sum, t) => sum + t.amount, 0)
 
   // Filtering & Sorting
-  const filtered = filteredByTableDate
+  const filtered = filteredByDate
     .filter(t => t.name.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) => {
       if (sort === 'newest') return new Date(b.date) - new Date(a.date)
@@ -106,7 +81,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
 
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
-      <header className="flex flex-col md:flex-row justify-between items-end gap-4">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold flex items-center gap-3">
             <TrendingUp className="text-income" size={32} />
@@ -114,7 +89,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </h2>
           <p className="text-slate-400 mt-1">Control detallado de tus entradas de capital</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
             <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
             <div className="relative flex items-center">
@@ -178,9 +153,9 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </div>
           <button
             onClick={onAdd}
-            className="flex items-center gap-2 bg-income hover:bg-emerald-600 px-6 py-3 rounded-xl font-bold transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
+            className="flex items-center gap-2 bg-income hover:bg-emerald-600 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all shadow-lg shadow-emerald-500/20 active:scale-95"
           >
-            <Plus size={20} />
+            <Plus size={18} />
             Nuevo Ingreso
           </button>
         </div>
@@ -217,67 +192,6 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-              <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
-              <div className="relative flex items-center">
-                <input
-                  ref={(ref) => {
-                    if (ref) {
-                      ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
-                    }
-                  }}
-                  type="date"
-                  value={tableStartDate}
-                  onChange={(e) => setTableStartDate(e.target.value)}
-                  className="bg-transparent text-sm text-white focus:outline-none pr-7 cursor-pointer"
-                />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    const input = e.currentTarget.previousSibling;
-                    input?.showPicker?.();
-                  }}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
-                >
-                  <Calendar size={14} />
-                </button>
-              </div>
-              <span className="text-slate-600">|</span>
-              <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
-              <div className="relative flex items-center">
-                <input
-                  ref={(ref) => {
-                    if (ref) {
-                      ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
-                    }
-                  }}
-                  type="date"
-                  value={tableEndDate}
-                  onChange={(e) => setTableEndDate(e.target.value)}
-                  className="bg-transparent text-sm text-white focus:outline-none pr-7 cursor-pointer"
-                />
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    const input = e.currentTarget.previousSibling;
-                    input?.showPicker?.();
-                  }}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
-                >
-                  <Calendar size={14} />
-                </button>
-              </div>
-              {(tableStartDate || tableEndDate) && (
-                <button
-                  onClick={() => { setTableStartDate(''); setTableEndDate(''); }}
-                  className="text-xs text-slate-400 hover:text-white ml-1"
-                >
-                  ✕
-                </button>
-              )}
-            </div>
             <div className="flex items-center gap-3">
               <ArrowUpDown size={18} className="text-slate-500" />
               <select
@@ -298,29 +212,29 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-white/5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-                <th className="px-3 py-3">Fecha</th>
-                <th className="px-3 py-3">Nombre</th>
-                <th className="px-3 py-3">Categoría</th>
-                <th className="px-3 py-3 text-right">Importe</th>
-                <th className="px-3 py-3 text-right">Acciones</th>
+                <th className="pl-2 pr-1 py-3 whitespace-nowrap">Fecha</th>
+                <th className="pl-1 pr-2 py-3">Nombre</th>
+                <th className="px-2 py-3 whitespace-nowrap w-[1%]">Categoría</th>
+                <th className="pr-1 pl-2 py-3 text-right whitespace-nowrap">Importe</th>
+                <th className="pl-1 pr-2 py-3 text-right whitespace-nowrap">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {filtered.map(t => (
                 <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
-                  <td className="px-3 py-3 text-xs text-slate-400">
+                  <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
                     {formatDateShort(t.date)}
                   </td>
-                  <td className="px-3 py-3 font-semibold text-slate-100 text-xs truncate max-w-xs">{t.name}</td>
-                  <td className="px-3 py-3">
-                    <span className="bg-income/10 text-income border border-income/20 px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
+                  <td className="pl-1 pr-2 py-3 font-semibold text-slate-100 text-xs truncate max-w-[400px]">{t.name}</td>
+                  <td className="px-2 py-3 whitespace-nowrap w-[1%]">
+                    <span className="bg-income/10 text-income border border-income/20 px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
                       {t.category}
                     </span>
                   </td>
-                  <td className="px-3 py-3 text-right font-bold text-income text-sm">
+                  <td className="pr-1 pl-2 py-3 text-right font-bold text-income text-sm whitespace-nowrap">
                     {formatCurrency(t.amount)}
                   </td>
-                  <td className="px-3 py-3 text-right">
+                  <td className="pl-1 pr-2 py-3 text-right whitespace-nowrap">
                     <div className="flex justify-end gap-2 transition-opacity">
                       <button
                         onClick={() => onEdit(t)}

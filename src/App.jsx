@@ -518,9 +518,9 @@ function App() {
                 </div>
                 <button
                   onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}
-                  className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary px-6 py-3 rounded-xl font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
+                  className="flex items-center gap-2 bg-accent-primary hover:bg-accent-secondary px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
                 >
-                  <Plus size={20} />
+                  <Plus size={18} />
                   Añadir Registro
                 </button>
               </div>

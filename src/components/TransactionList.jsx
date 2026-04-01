@@ -21,29 +21,29 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-white/5">
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase">Fecha</th>
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase">Nombre</th>
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase">Categoría</th>
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase">Frecuencia</th>
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase text-right">Importe</th>
-              <th className="pb-3 pt-2 px-3 text-slate-500 font-medium text-[10px] tracking-wider uppercase text-right">Acciones</th>
+              <th className="pb-3 pt-2 pl-2 pr-1 text-slate-500 font-medium text-[10px] tracking-wider uppercase whitespace-nowrap">Fecha</th>
+              <th className="pb-3 pt-2 pl-1 pr-2 text-slate-500 font-medium text-[10px] tracking-wider uppercase">Nombre</th>
+              <th className="pb-3 pt-2 px-2 text-slate-500 font-medium text-[10px] tracking-wider uppercase whitespace-nowrap w-[1%]">Categoría</th>
+              <th className="pb-3 pt-2 px-2 text-slate-500 font-medium text-[10px] tracking-wider uppercase whitespace-nowrap">Frecuencia</th>
+              <th className="pb-3 pt-2 pr-1 pl-2 text-slate-500 font-medium text-[10px] tracking-wider uppercase text-right whitespace-nowrap">Importe</th>
+              <th className="pb-3 pt-2 pl-1 pr-2 text-slate-500 font-medium text-[10px] tracking-wider uppercase text-right whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
             {transactions.sort((a, b) => new Date(b.date) - new Date(a.date)).map((t) => (
               <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
-                <td className="py-3 px-3 text-xs text-slate-400 font-medium">{formatDateShort(t.date)}</td>
-                <td className="py-3 px-3 font-semibold text-slate-100 text-xs truncate max-w-xs">{t.name}</td>
-                <td className="py-3 px-3">
-                  <span className="bg-white/5 border border-white/10 px-3 py-1 rounded-full text-[10px] font-bold text-slate-300 whitespace-nowrap">
+                <td className="py-3 pl-2 pr-1 text-xs text-slate-400 font-medium whitespace-nowrap">{formatDateShort(t.date)}</td>
+                <td className="py-3 pl-1 pr-2 font-semibold text-slate-100 text-xs truncate max-w-[400px]">{t.name}</td>
+                <td className="py-3 px-2 whitespace-nowrap w-[1%]">
+                  <span className="bg-white/5 border border-white/10 px-2 py-1 rounded-full text-[10px] font-bold text-slate-300 whitespace-nowrap">
                     {t.category}
                   </span>
                 </td>
-                <td className="py-3 px-3 text-xs text-slate-500 capitalize">{t.frequency === 'once' ? 'Puntual' : t.frequency}</td>
-                <td className={`py-3 px-3 text-right font-bold text-sm ${t.type === 'income' ? 'text-income' : 'text-expense'}`}>
+                <td className="py-3 px-2 text-xs text-slate-500 capitalize whitespace-nowrap">{t.frequency === 'once' ? 'Puntual' : t.frequency}</td>
+                <td className={`py-3 pr-1 pl-2 text-right font-bold text-sm whitespace-nowrap ${t.type === 'income' ? 'text-income' : 'text-expense'}`}>
                   {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
                 </td>
-                <td className="py-3 px-3 text-right">
+                <td className="py-3 pl-1 pr-2 text-right whitespace-nowrap">
                   <div className="flex justify-end gap-2 transition-opacity">
                     <button
                       onClick={() => onEdit(t)}

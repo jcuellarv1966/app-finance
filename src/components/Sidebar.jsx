@@ -11,7 +11,7 @@ const Sidebar = ({ currentView, setView, onLogout, user }) => {
   ]
 
   return (
-    <aside className="w-72 glass-card h-[calc(100vh-2rem)] sticky top-4 m-4 p-8 flex flex-col gap-10 hidden lg:flex rounded-3xl">
+    <aside className="w-64 glass-card h-[calc(100vh-2rem)] sticky top-4 m-4 p-6 flex flex-col gap-8 hidden lg:flex rounded-3xl">
       <div className="flex items-center gap-3 text-2xl font-bold bg-gradient-to-r from-accent-primary to-accent-secondary bg-clip-text text-transparent">
         <Wallet className="text-accent-primary" size={32} />
         FinanceApp
