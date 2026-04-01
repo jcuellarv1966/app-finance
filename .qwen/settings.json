@@ -109,7 +109,8 @@
       "Bash(f\"--\",)",
       "Bash(f\"-- importante: reemplaza 'ad25f1b8-2247-45b4-9b12-e6991fb71899' con tu uuid real\",)",
       "Bash(f\"-- transacciones: {start + 1} - {end}\",)",
-      "Bash(f\"-- total en este lote: {len(chunk_transactions)}\",)"
+      "Bash(f\"-- total en este lote: {len(chunk_transactions)}\",)",
+      "Bash(ls *)"
     ]
   },
   "$version": 3
