@@ -116,27 +116,56 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
-            <Calendar size={16} className="text-slate-500" />
             <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
             <div className="relative flex items-center">
               <input
+                ref={(ref) => {
+                  if (ref) {
+                    ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                  }
+                }}
                 type="date"
                 value={headerStartDate}
                 onChange={(e) => setHeaderStartDate(e.target.value)}
-                className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                className="bg-transparent text-sm text-white focus:outline-none pr-8 cursor-pointer"
               />
-              <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.previousSibling;
+                  input?.showPicker?.();
+                }}
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <Calendar size={14} />
+              </button>
             </div>
             <span className="text-slate-600">|</span>
             <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
             <div className="relative flex items-center">
               <input
+                ref={(ref) => {
+                  if (ref) {
+                    ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                  }
+                }}
                 type="date"
                 value={headerEndDate}
                 onChange={(e) => setHeaderEndDate(e.target.value)}
-                className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                className="bg-transparent text-sm text-white focus:outline-none pr-8 cursor-pointer"
               />
-              <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.previousSibling;
+                  input?.showPicker?.();
+                }}
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <Calendar size={14} />
+              </button>
             </div>
             {(headerStartDate || headerEndDate) && (
               <button
@@ -192,23 +221,53 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
               <div className="relative flex items-center">
                 <input
+                  ref={(ref) => {
+                    if (ref) {
+                      ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                    }
+                  }}
                   type="date"
                   value={tableStartDate}
                   onChange={(e) => setTableStartDate(e.target.value)}
-                  className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-7"
+                  className="bg-transparent text-sm text-white focus:outline-none pr-7 cursor-pointer"
                 />
-                <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.previousSibling;
+                    input?.showPicker?.();
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                >
+                  <Calendar size={14} />
+                </button>
               </div>
               <span className="text-slate-600">|</span>
               <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
               <div className="relative flex items-center">
                 <input
+                  ref={(ref) => {
+                    if (ref) {
+                      ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                    }
+                  }}
                   type="date"
                   value={tableEndDate}
                   onChange={(e) => setTableEndDate(e.target.value)}
-                  className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-7"
+                  className="bg-transparent text-sm text-white focus:outline-none pr-7 cursor-pointer"
                 />
-                <Calendar size={14} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.previousSibling;
+                    input?.showPicker?.();
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                >
+                  <Calendar size={14} />
+                </button>
               </div>
               {(tableStartDate || tableEndDate) && (
                 <button
@@ -238,30 +297,30 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/5 text-slate-500 text-xs font-bold uppercase tracking-wider">
-                <th className="px-4 py-4">Fecha</th>
-                <th className="px-4 py-4">Nombre</th>
-                <th className="px-4 py-4">Categoría</th>
-                <th className="px-4 py-4 text-right">Importe</th>
-                <th className="px-4 py-4 text-right">Acciones</th>
+              <tr className="border-b border-white/5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <th className="px-3 py-3">Fecha</th>
+                <th className="px-3 py-3">Nombre</th>
+                <th className="px-3 py-3">Categoría</th>
+                <th className="px-3 py-3 text-right">Importe</th>
+                <th className="px-3 py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
               {filtered.map(t => (
                 <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
-                  <td className="px-4 py-4 text-sm text-slate-400">
+                  <td className="px-3 py-3 text-xs text-slate-400">
                     {formatDateShort(t.date)}
                   </td>
-                  <td className="px-4 py-4 font-semibold text-slate-100">{t.name}</td>
-                  <td className="px-4 py-4">
-                    <span className="bg-expense/10 text-expense border border-expense/20 px-3 py-1 rounded-full text-[10px] font-bold">
+                  <td className="px-3 py-3 font-semibold text-slate-100 text-xs truncate max-w-xs">{t.name}</td>
+                  <td className="px-3 py-3">
+                    <span className="bg-expense/10 text-expense border border-expense/20 px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
                       {t.category}
                     </span>
                   </td>
-                  <td className="px-4 py-4 text-right font-bold text-expense">
+                  <td className="px-3 py-3 text-right font-bold text-expense text-sm">
                     {formatCurrency(t.amount)}
                   </td>
-                  <td className="px-4 py-4 text-right">
+                  <td className="px-3 py-3 text-right">
                     <div className="flex justify-end gap-2 transition-opacity">
                       <button
                         onClick={() => onEdit(t)}

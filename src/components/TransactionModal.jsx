@@ -139,14 +139,29 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
               <div className="relative flex items-center">
                 <input
+                  ref={(ref) => {
+                    if (ref) {
+                      ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                    }
+                  }}
                   id="date"
                   type="date"
                   value={formData.date}
                   onChange={handleChange}
-                  className="glass-input w-full text-sm pr-8 appearance-none"
+                  className="glass-input w-full text-sm pr-8 cursor-pointer"
                   required
                 />
-                <Calendar size={16} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    const input = e.currentTarget.previousSibling;
+                    input?.showPicker?.();
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                >
+                  <Calendar size={16} />
+                </button>
               </div>
             </div>
             <div className="space-y-1.5">

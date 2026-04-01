@@ -1,89 +1,89 @@
-# Importing Excel Data to Supabase
+# Importando Datos de Excel a Supabase
 
-## Summary
+## Resumen
 
-This migration imports **373 transactions** from the Excel file `RegistroIngresosEgresos_2026.xls` into your Supabase database.
+Esta migración importa **373 transacciones** desde el archivo Excel `RegistroIngresosEgresos_2026.xls` a tu base de datos de Supabase.
 
-**Data Overview:**
-- **Period:** August 2023 - March 2026
-- **Total Amount:** $82,461.89
-- **Transaction Count:** 373 records
+**Resumen de Datos:**
+- **Período:** Agosto 2023 - Marzo 2026
+- **Monto Total:** $82,461.89
+- **Cantidad de Transacciones:** 373 registros
 
-### Category Distribution
+### Distribución por Categorías
 
-Categories are auto-assigned based on amount patterns and payment dates:
+Las categorías se asignan automáticamente según patrones de montos y fechas de pago:
 
-| Category | Transactions | Total Amount | Criteria |
+| Categoría | Transacciones | Monto Total | Criterio |
 |----------|-------------|--------------|----------|
-| **Venta** | 25 | $28,674.48 | Amounts > $600 (irregular large income) |
-| **Otros** | 313 | $38,261.95 | Miscellaneous small amounts |
-| **Sueldo** | 11 | $5,888.95 | Regular payments on paydays (1st, 5th, 10th, 15th, 20th, 25th, 30th) |
-| **Inversión** | 8 | $8,587.00 | Medium-large amounts on non-payday dates |
-| **Regalo** | 16 | $1,049.50 | Small amounts around holidays (24th, 25th, 31st) |
+| **Venta** | 25 | $28,674.48 | Montos > $600 (ingresos grandes irregulares) |
+| **Otros** | 313 | $38,261.95 | Montos pequeños diversos |
+| **Sueldo** | 11 | $5,888.95 | Pagos regulares en días de pago (1, 5, 10, 15, 20, 25, 30) |
+| **Inversión** | 8 | $8,587.00 | Montos medianos-grandes en fechas no habituales de pago |
+| **Regalo** | 16 | $1,049.50 | Montos pequeños en fechas festivas (24, 25, 31) |
 
-## Prerequisites
+## Prerrequisitos
 
-### 1. Get Your User ID from Supabase
+### 1. Obtener tu User ID de Supabase
 
-Before running the import script, you need to get your Supabase user ID (UUID):
+Antes de ejecutar el script de importación, necesitas obtener tu user ID (UUID) de Supabase:
 
 ```sql
--- Run this in Supabase SQL Editor to get your user ID
+-- Ejecuta esto en el SQL Editor de Supabase para obtener tu user ID
 SELECT id, email FROM auth.users;
 ```
 
-Copy the UUID of your user account.
+Copia el UUID de tu cuenta de usuario.
 
-### 2. Replace the User ID Placeholder
+### 2. Reemplazar el Placeholder del User ID
 
-Open the file `002_import_excel_data.sql` and replace all occurrences of:
+Abre el archivo `002_import_excel_data.sql` y reemplaza todas las ocurrencias de:
 ```
 'YOUR_USER_ID_HERE'
 ```
 
-With your actual user UUID, for example:
+Con tu UUID de usuario real, por ejemplo:
 ```
 '550e8400-e29b-41d4-a716-446655440000'
 ```
 
-**Tip:** Use your code editor's "Find and Replace All" feature.
+**Consejo:** Usa la función "Buscar y Reemplazar Todo" de tu editor de código.
 
-## Import Steps
+## Pasos para Importar
 
-### Option 1: Using Supabase Dashboard (Recommended)
+### Opción 1: Usando el Dashboard de Supabase (Recomendado)
 
-1. Go to your Supabase project: https://app-finance-supabase.educadigital.cloud/project/default/database/schemas
+1. Ve a tu proyecto de Supabase: https://app-finance-supabase.educadigital.cloud/project/default/database/schemas
 
-2. Navigate to **SQL Editor**
+2. Navega a **SQL Editor**
 
-3. Click **New Query**
+3. Haz clic en **New Query**
 
-4. Copy and paste the entire content of `002_import_excel_data.sql`
+4. Copia y pega todo el contenido de `002_import_excel_data.sql`
 
-5. Click **Run** (or press Cmd/Ctrl + Enter)
+5. Haz clic en **Run** (o presiona Cmd/Ctrl + Enter)
 
-6. Verify the import was successful by checking the `transactions` table
+6. Verifica que la importación fue exitosa revisando la tabla `transactions`
 
-### Option 2: Using Supabase CLI
+### Opción 2: Usando Supabase CLI
 
-If you have the Supabase CLI installed:
+Si tienes instalada la CLI de Supabase:
 
 ```bash
-# Navigate to the project directory
+# Navega al directorio del proyecto
 cd /path/to/app-finance
 
-# Run the migration
+# Ejecuta la migración
 supabase db push
 ```
 
-## Post-Import Tasks
+## Tareas Post-Importación
 
-### 1. Verify the Import
+### 1. Verificar la Importación
 
-Run this query to verify the data was imported correctly:
+Ejecuta esta consulta para verificar que los datos se importaron correctamente:
 
 ```sql
-SELECT 
+SELECT
   COUNT(*) as total_transactions,
   SUM(amount) as total_amount,
   MIN(date) as first_date,
@@ -92,16 +92,16 @@ FROM public.transactions
 WHERE user_id = 'YOUR_USER_ID_HERE';
 ```
 
-Expected results:
+Resultados esperados:
 - `total_transactions`: 373
 - `total_amount`: 82461.89
 
-### 2. Update Categories (If Needed)
+### 2. Actualizar Categorías (Si es Necesario)
 
-Categories are auto-assigned, but you may want to adjust them based on your actual knowledge of the transactions:
+Las categorías se asignan automáticamente, pero puedes ajustarlas según tu conocimiento real de las transacciones:
 
 ```sql
--- View current category distribution
+-- Ver la distribución actual de categorías
 SELECT category, COUNT(*) as count, SUM(amount) as total
 FROM public.transactions
 WHERE user_id = 'YOUR_USER_ID_HERE'
@@ -109,7 +109,7 @@ WHERE user_id = 'YOUR_USER_ID_HERE'
 GROUP BY category
 ORDER BY total DESC;
 
--- Example: Recategorize specific transactions
+-- Ejemplo: Recategorizar transacciones específicas
 UPDATE public.transactions
 SET category = 'Sueldo'
 WHERE user_id = 'YOUR_USER_ID_HERE'
@@ -117,7 +117,7 @@ WHERE user_id = 'YOUR_USER_ID_HERE'
   AND amount BETWEEN 800 AND 1500
   AND EXTRACT(DAY FROM date) IN (1, 15);
 
--- Example: Change 'Otros' to more specific categories
+-- Ejemplo: Cambiar 'Otros' a categorías más específicas
 UPDATE public.transactions
 SET category = 'Venta'
 WHERE user_id = 'YOUR_USER_ID_HERE'
@@ -125,36 +125,36 @@ WHERE user_id = 'YOUR_USER_ID_HERE'
   AND amount > 500;
 ```
 
-### 3. Update Transaction Type (If Needed)
+### 3. Actualizar el Tipo de Transacción (Si es Necesario)
 
-All transactions are imported as `'income'` type. If some should be `'expense'`:
+Todas las transacciones se importan como tipo `'income'`. Si algunas deberían ser `'expense'`:
 
 ```sql
--- Example: Update specific transactions to 'expense' type
+-- Ejemplo: Actualizar transacciones específicas a tipo 'expense'
 UPDATE public.transactions
 SET type = 'expense', category = 'Otros'
 WHERE user_id = 'YOUR_USER_ID_HERE'
-  AND name LIKE '%gasto%' -- Adjust criteria as needed
+  AND name LIKE '%gasto%' -- Ajusta los criterios según sea necesario
   OR notes LIKE '%egreso%';
 ```
 
-## Troubleshooting
+## Solución de Problemas
 
 ### Error: "permission denied for table transactions"
 
-Make sure you're logged in with the correct user and that Row Level Security (RLS) policies are properly configured.
+Asegúrate de haber iniciado sesión con el usuario correcto y que las políticas de Row Level Security (RLS) estén configuradas correctamente.
 
 ### Error: "insert or update on table 'transactions' violates foreign key constraint"
 
-Ensure the `user_id` you're using exists in the `auth.users` table.
+Asegúrate de que el `user_id` que estás usando exista en la tabla `auth.users`.
 
 ### Error: "invalid input syntax for type uuid"
 
-Check that you've replaced `'YOUR_USER_ID_HERE'` with a valid UUID format.
+Verifica que hayas reemplazado `'YOUR_USER_ID_HERE'` con un formato UUID válido.
 
-## Rollback (If Needed)
+## Revertir (Si es Necesario)
 
-If you need to delete the imported data:
+Si necesitas eliminar los datos importados:
 
 ```sql
 DELETE FROM public.transactions
@@ -162,8 +162,8 @@ WHERE user_id = 'YOUR_USER_ID_HERE'
   AND notes LIKE '%Importado desde Excel - RegistroIngresosEgresos_2026.xls%';
 ```
 
-## Files
+## Archivos
 
-- `002_import_excel_data.sql` - The main SQL import script
-- `README_IMPORT.md` - This instructions file
-- `RegistroIngresosEgresos_2026.xls` - Source Excel file
+- `002_import_excel_data.sql` - El script SQL principal de importación
+- `README_IMPORT.md` - Este archivo de instrucciones
+- `RegistroIngresosEgresos_2026.xls` - Archivo Excel de origen

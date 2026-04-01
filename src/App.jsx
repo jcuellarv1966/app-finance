@@ -451,23 +451,69 @@ function App() {
                   <label className="text-xs font-semibold text-slate-500 uppercase">Desde:</label>
                   <div className="relative flex items-center">
                     <input
+                      ref={(ref) => {
+                        if (ref) {
+                          ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                        }
+                      }}
                       type="date"
                       value={dateFilter.startDate}
                       onChange={(e) => setDateFilter(prev => ({ ...prev, startDate: e.target.value }))}
-                      className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                      onClick={(e) => {
+                        const rect = e.target.getBoundingClientRect();
+                        const x = rect.right - 20;
+                        const y = rect.top + rect.height / 2;
+                        if (e.detail === 2) {
+                          e.target.showPicker?.();
+                        }
+                      }}
+                      className="bg-transparent text-sm text-white focus:outline-none pr-6 cursor-pointer"
                     />
-                    <Calendar size={16} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const input = e.currentTarget.previousSibling;
+                        input?.showPicker?.();
+                      }}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                    >
+                      <Calendar size={16} />
+                    </button>
                   </div>
                   <span className="text-slate-600">|</span>
                   <label className="text-xs font-semibold text-slate-500 uppercase">Hasta:</label>
                   <div className="relative flex items-center">
                     <input
+                      ref={(ref) => {
+                        if (ref) {
+                          ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                        }
+                      }}
                       type="date"
                       value={dateFilter.endDate}
                       onChange={(e) => setDateFilter(prev => ({ ...prev, endDate: e.target.value }))}
-                      className="bg-transparent text-sm text-white focus:outline-none appearance-none pr-8"
+                      onClick={(e) => {
+                        const rect = e.target.getBoundingClientRect();
+                        const x = rect.right - 20;
+                        const y = rect.top + rect.height / 2;
+                        if (e.detail === 2) {
+                          e.target.showPicker?.();
+                        }
+                      }}
+                      className="bg-transparent text-sm text-white focus:outline-none pr-6 cursor-pointer"
                     />
-                    <Calendar size={16} className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        const input = e.currentTarget.previousSibling;
+                        input?.showPicker?.();
+                      }}
+                      className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                    >
+                      <Calendar size={16} />
+                    </button>
                   </div>
                 </div>
                 <button

@@ -19,7 +19,7 @@ const monthNames = {
 
 export const formatDateShort = (dateStr) => {
   const { year, month, day } = parseDate(dateStr)
-  return `${day}/${monthNames[month]}/${year}`
+  return `${day}/${month}/${year}`
 }
 
 export const formatDateLong = (dateStr) => {
@@ -34,4 +34,11 @@ export const formatDateLong = (dateStr) => {
 export const getDayFromDate = (dateStr) => {
   const { day } = parseDate(dateStr)
   return parseInt(day, 10)
+}
+
+// Format date for display in dd/mm/yyyy format
+export const formatDateDisplay = (dateStr) => {
+  if (!dateStr) return ''
+  const { year, month, day } = parseDate(dateStr)
+  return `${day}/${month}/${year}`
 }
