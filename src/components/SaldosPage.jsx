@@ -258,8 +258,8 @@ const SaldosPage = ({ user, transactions }) => {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-3">
                         <div className={`w-2 h-2 rounded-full ${saldo.ingresos > 0 && saldo.egresos === 0 ? 'bg-emerald-500' :
-                            saldo.egresos > 0 && saldo.ingresos === 0 ? 'bg-red-500' :
-                              'bg-purple-500'
+                          saldo.egresos > 0 && saldo.ingresos === 0 ? 'bg-red-500' :
+                            'bg-purple-500'
                           }`} />
                         <span className="text-sm font-medium text-white">
                           {formatDate(saldo.fecha)}

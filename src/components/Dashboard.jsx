@@ -117,17 +117,17 @@ const Dashboard = ({ transactions, dateFilter }) => {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-700">
+    <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-700">
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
         {[
           { label: 'Ingresos Totales', value: income, color: 'text-income' },
           { label: 'Gastos Totales', value: expense, color: 'text-expense' },
           { label: 'Balance Neto', value: balance, color: 'text-white' },
         ].map((card, idx) => (
-          <div key={idx} className="glass-card rounded-3xl p-8 hover:scale-[1.02] transition-transform duration-300">
-            <span className="text-slate-400 text-sm font-medium">{card.label}</span>
-            <div className={`text-4xl font-bold mt-2 ${card.color}`}>
+          <div key={idx} className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8 hover:scale-[1.02] transition-transform duration-300">
+            <span className="text-slate-400 text-xs lg:text-sm font-medium">{card.label}</span>
+            <div className={`text-2xl lg:text-4xl font-bold mt-1 lg:mt-2 ${card.color}`}>
               {formatCurrency(card.value)}
             </div>
           </div>
@@ -135,17 +135,17 @@ const Dashboard = ({ transactions, dateFilter }) => {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 glass-card rounded-3xl p-8">
-          <h3 className="text-lg font-bold mb-6">Flujo de Caja</h3>
-          <div className="h-[300px]">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-8">
+        <div className="lg:col-span-2 glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8">
+          <h3 className="text-base lg:text-lg font-bold mb-4 lg:mb-6">Flujo de Caja</h3>
+          <div className="h-[250px] sm:h-[300px]">
             <Bar data={cashflowData} options={commonOptions} />
           </div>
         </div>
-        <div className="glass-card rounded-3xl p-8">
-          <h3 className="text-lg font-bold mb-6">Categorías</h3>
-          <div className="h-[300px]">
-            <Doughnut data={categoryData} options={{ ...commonOptions, plugins: { legend: { display: true, position: 'bottom', labels: { color: '#94a3b8' } } } }} />
+        <div className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8">
+          <h3 className="text-base lg:text-lg font-bold mb-4 lg:mb-6">Categorías</h3>
+          <div className="h-[250px] sm:h-[300px]">
+            <Doughnut data={categoryData} options={{ ...commonOptions, plugins: { legend: { display: true, position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } } } }} />
           </div>
         </div>
       </div>

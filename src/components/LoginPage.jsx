@@ -39,13 +39,13 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
     <div className="min-h-screen w-full flex bg-white font-sans text-slate-900">
 
       {/* Left Pane - Form */}
-      <div className="w-full lg:w-[55%] p-8 lg:p-20 flex flex-col justify-between">
+      <div className="w-full p-6 sm:p-8 lg:p-20 flex flex-col justify-between">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2 text-xl font-bold text-indigo-600">
             <Wallet size={28} />
             <span>FinanceApp</span>
           </div>
-          <div className="text-sm font-medium">
+          <div className="text-xs sm:text-sm font-medium">
             {mode === 'login' ? (
               <>¿No tienes cuenta? <button onClick={() => setMode('signup')} className="text-orange-500 hover:underline">Registrarse</button></>
             ) : (
@@ -54,39 +54,39 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
           </div>
         </div>
 
-        <div className="max-w-md w-full mx-auto space-y-8 py-12">
-          <header className="space-y-3">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">
+        <div className="max-w-md w-full mx-auto space-y-6 sm:space-y-8 py-8 sm:py-12">
+          <header className="space-y-2 sm:space-y-3">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
               {mode === 'login' && 'Bienvenido de nuevo'}
               {mode === 'signup' && 'Crea tu cuenta'}
               {mode === 'reset' && 'Recuperar contraseña'}
             </h1>
-            <p className="text-slate-500">
+            <p className="text-slate-500 text-sm sm:text-base">
               {mode === 'login' && 'Ingresa tus credenciales para acceder a tu panel financiero.'}
               {mode === 'signup' && 'Comienza a gestionar tus finanzas de forma profesional.'}
               {mode === 'reset' && 'Introduce tu correo para restablecer tu acceso.'}
             </p>
           </header>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="flex gap-4">
-              <button type="button" className="flex-1 flex items-center justify-center gap-2 border border-slate-200 py-3 rounded-xl hover:bg-slate-50 transition-all font-medium">
-                <Key size={20} />
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="flex gap-3 sm:gap-4">
+              <button type="button" className="flex-1 flex items-center justify-center gap-2 border border-slate-200 py-2.5 sm:py-3 rounded-xl hover:bg-slate-50 transition-all font-medium">
+                <Key size={18} />
                 <span className="hidden sm:inline">GitHub</span>
               </button>
-              <button type="button" className="flex-1 flex items-center justify-center gap-2 border border-slate-200 py-3 rounded-xl hover:bg-slate-50 transition-all font-medium text-slate-700">
-                <Search size={20} className="text-red-500" />
+              <button type="button" className="flex-1 flex items-center justify-center gap-2 border border-slate-200 py-2.5 sm:py-3 rounded-xl hover:bg-slate-50 transition-all font-medium text-slate-700">
+                <Search size={18} className="text-red-500" />
                 <span className="hidden sm:inline">Google</span>
               </button>
             </div>
 
             <div className="relative flex items-center">
               <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-4 text-slate-400 text-xs uppercase font-bold tracking-widest">o con tu correo</span>
+              <span className="flex-shrink mx-4 text-slate-400 text-[10px] sm:text-xs uppercase font-bold tracking-widest">o con tu correo</span>
               <div className="flex-grow border-t border-slate-200"></div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {mode === 'signup' && (
                 <div className="space-y-1">
                   <label className="text-sm font-bold text-slate-700">Nombre Completo</label>
@@ -153,7 +153,7 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-4 rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-3 sm:py-4 rounded-xl shadow-lg shadow-orange-500/30 hover:shadow-orange-500/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'Procesando...' : (mode === 'login' ? 'Entrar al Panel' : mode === 'signup' ? 'Crear mi Cuenta' : 'Restablecer Contraseña')}
               {!loading && <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />}
@@ -171,7 +171,7 @@ const LoginPage = ({ onLogin, onSignup, onReset }) => {
           )}
         </div>
 
-        <div className="text-xs text-slate-400 text-center lg:text-left mt-8">
+        <div className="text-[10px] sm:text-xs text-slate-400 text-center mt-6 sm:mt-8">
           © {new Date().getFullYear()} FinanceApp Pro. Todos los derechos reservados.
         </div>
       </div>

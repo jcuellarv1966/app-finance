@@ -49,24 +49,24 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 overflow-y-auto">
-      <div className="glass-card w-full max-w-2xl rounded-3xl p-6 my-8 shadow-2xl relative border-white/10">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 overflow-y-auto">
+      <div className="glass-card w-full max-w-2xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 my-8 shadow-2xl relative border-white/10">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-500 hover:text-white transition-colors z-10"
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-slate-500 hover:text-white transition-colors z-10"
         >
-          <XCircle size={24} />
+          <XCircle size={20} />
         </button>
 
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-3">
-          <CheckCircle2 className="text-accent-primary" size={24} />
+        <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6 flex items-center gap-3">
+          <CheckCircle2 className="text-accent-primary" size={20} />
           {initialData ? 'Editar Registro' : 'Nuevo Registro'}
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo</label>
               <select
                 id="type"
                 value={formData.type}
@@ -79,7 +79,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Importe (€)</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Importe (€)</label>
               <input
                 id="amount"
                 type="number"
@@ -94,7 +94,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre / Concepto</label>
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre / Concepto</label>
             <input
               id="name"
               type="text"
@@ -106,9 +106,9 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría</label>
               <select
                 id="category"
                 value={formData.category}
@@ -122,7 +122,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Subcategoría</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Subcategoría</label>
               <input
                 id="subcategory"
                 type="text"
@@ -134,9 +134,9 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
               <div className="relative flex items-center">
                 <input
                   ref={(ref) => {
@@ -165,7 +165,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               </div>
             </div>
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Frecuencia</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Frecuencia</label>
               <select
                 id="frequency"
                 value={formData.frequency}
@@ -182,7 +182,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Notas</label>
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Notas</label>
             <textarea
               id="notes"
               rows="2"
@@ -193,17 +193,17 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
             />
           </div>
 
-          <div className="flex gap-4 pt-2">
+          <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 px-4 rounded-xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all text-sm"
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all text-sm"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
             >
               Guardar Registro
             </button>

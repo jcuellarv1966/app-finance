@@ -8,16 +8,17 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
   const netBalance = totalIncome - totalExpense
 
   return (
-    <div className="glass-card rounded-3xl p-8 animate-in slide-in-from-bottom-5 duration-700">
-      <div className="flex justify-between items-center mb-8">
-        <h3 className="text-xl font-bold">Últimos Movimientos</h3>
-        <button className="flex items-center gap-2 bg-white/5 border border-white/10 hover:bg-white/10 px-4 py-2 rounded-xl text-sm font-medium transition-all text-slate-300">
+    <div className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8 animate-in slide-in-from-bottom-5 duration-700">
+      <div className="flex justify-between items-center mb-6">
+        <h3 className="text-lg lg:text-xl font-bold">Últimos Movimientos</h3>
+        <button className="hidden sm:flex items-center gap-2 bg-white/5 border border-white/10 hover:bg-white/10 px-4 py-2 rounded-xl text-sm font-medium transition-all text-slate-300">
           <Filter size={16} />
           Filtros
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Desktop Table */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-white/5">
@@ -78,13 +79,73 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
             </tr>
           </tfoot>
         </table>
+      </div>
 
-        {transactions.length === 0 && (
-          <div className="py-20 text-center space-y-4">
-            <p className="text-slate-500 font-medium">No hay registros para este período.</p>
+      {/* Mobile Cards */}
+      <div className="md:hidden space-y-3">
+        {transactions.sort((a, b) => new Date(b.date) - new Date(a.date)).map((t) => (
+          <div key={t.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
+            <div className="flex justify-between items-start">
+              <div className="flex-1">
+                <p className="font-semibold text-white text-sm">{t.name}</p>
+                <p className="text-xs text-slate-400 mt-1">{formatDateShort(t.date)}</p>
+              </div>
+              <div className={`text-right font-bold text-sm ${t.type === 'income' ? 'text-income' : 'text-expense'}`}>
+                {t.type === 'income' ? '+' : '-'}{formatCurrency(t.amount)}
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <span className="bg-white/5 border border-white/10 px-2 py-1 rounded-full text-[10px] font-bold text-slate-300">
+                  {t.category}
+                </span>
+                <span className="text-xs text-slate-500 capitalize">
+                  {t.frequency === 'once' ? 'Puntual' : t.frequency}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => onEdit(t)}
+                  className="p-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                >
+                  <Edit3 size={14} />
+                </button>
+                <button
+                  onClick={() => onDelete(t.id)}
+                  className="p-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+
+        {/* Mobile Totals */}
+        {transactions.length > 0 && (
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-2 mt-4">
+            <div className="flex justify-between text-xs">
+              <span className="text-slate-400">Ingresos:</span>
+              <span className="text-income font-bold">{formatCurrency(totalIncome)}</span>
+            </div>
+            <div className="flex justify-between text-xs">
+              <span className="text-slate-400">Gastos:</span>
+              <span className="text-expense font-bold">{formatCurrency(totalExpense)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-bold border-t border-white/10 pt-2">
+              <span className="text-white">Neto:</span>
+              <span className={netBalance >= 0 ? 'text-income' : 'text-expense'}>{formatCurrency(netBalance)}</span>
+            </div>
           </div>
         )}
       </div>
+
+      {transactions.length === 0 && (
+        <div className="py-20 text-center space-y-4">
+          <p className="text-slate-500 font-medium">No hay registros para este período.</p>
+        </div>
+      )}
     </div>
   )
 }

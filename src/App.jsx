@@ -11,7 +11,7 @@ import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
 import LoginPage from './components/LoginPage'
-import { Plus, LogOut, Calendar } from 'lucide-react'
+import { Plus, LogOut, Calendar, Menu, Wallet } from 'lucide-react'
 
 const STORAGE_KEY = 'finance_app_react_data'
 
@@ -53,6 +53,20 @@ function App() {
     startDate: getStartOfMonth(),
     endDate: getEndOfMonth()
   })
+
+  // Mobile menu state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+
+  // Detect mobile on mount and resize
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
 
   // Auth State
   const [user, setUser] = useState(null)
@@ -431,13 +445,38 @@ function App() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#010101]/50">
-      <Sidebar currentView={view} setView={setView} onLogout={handleLogout} user={user} />
+    <div className="flex min-h-screen bg-[#010101]/50 overflow-hidden">
+      <Sidebar
+        currentView={view}
+        setView={setView}
+        onLogout={handleLogout}
+        user={user}
+        isOpen={isMobileMenuOpen}
+        onClose={() => setIsMobileMenuOpen(false)}
+        isMobile={isMobile}
+      />
 
-      <main className="flex-1 p-6 lg:p-10 space-y-8 overflow-y-auto">
+      {/* Mobile Header - Fixed outside scrollable main */}
+      {isMobile && (
+        <header className="fixed top-4 left-4 right-4 z-30 glass-card rounded-2xl p-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-lg font-bold bg-gradient-to-r from-accent-primary to-accent-secondary bg-clip-text text-transparent">
+            <Wallet className="text-accent-primary" size={24} />
+            FinanceApp
+          </div>
+          <button
+            onClick={() => setIsMobileMenuOpen(true)}
+            className="p-2 text-slate-400 hover:text-white transition-colors"
+          >
+            <Menu size={24} />
+          </button>
+        </header>
+      )}
+
+      <main className="flex-1 p-4 lg:p-10 space-y-6 lg:space-y-8 overflow-y-auto" style={{ paddingTop: isMobile ? '84px' : undefined }}>
+
         {view === 'dashboard' ? (
           <>
-            <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <header className="hidden lg:flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-bold tracking-tight">
                   Dashboard Financiero
@@ -526,6 +565,85 @@ function App() {
                 </button>
               </div>
             </header>
+
+            {/* Mobile Header Dashboard */}
+            {isMobile && (
+              <div className="space-y-4">
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight">
+                    Dashboard
+                  </h1>
+                  <p className="text-slate-400 text-sm mt-1">
+                    {new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                    <label className="text-[10px] font-semibold text-slate-500 uppercase">Desde:</label>
+                    <div className="relative flex-1 flex items-center">
+                      <input
+                        ref={(ref) => {
+                          if (ref) {
+                            ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                          }
+                        }}
+                        type="date"
+                        value={dateFilter.startDate}
+                        onChange={(e) => setDateFilter(prev => ({ ...prev, startDate: e.target.value }))}
+                        className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          const input = e.currentTarget.previousSibling;
+                          input?.showPicker?.();
+                        }}
+                        className="absolute right-0 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                      >
+                        <Calendar size={14} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                    <label className="text-[10px] font-semibold text-slate-500 uppercase">Hasta:</label>
+                    <div className="relative flex-1 flex items-center">
+                      <input
+                        ref={(ref) => {
+                          if (ref) {
+                            ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                          }
+                        }}
+                        type="date"
+                        value={dateFilter.endDate}
+                        onChange={(e) => setDateFilter(prev => ({ ...prev, endDate: e.target.value }))}
+                        className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
+                      />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          const input = e.currentTarget.previousSibling;
+                          input?.showPicker?.();
+                        }}
+                        className="absolute right-0 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                      >
+                        <Calendar size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => { setEditingTransaction(null); setIsModalOpen(true); }}
+                  className="w-full flex items-center justify-center gap-2 bg-accent-primary hover:bg-accent-secondary px-4 py-3 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
+                >
+                  <Plus size={18} />
+                  Añadir Registro
+                </button>
+              </div>
+            )}
 
             <Dashboard
               transactions={filteredTransactions}
