@@ -6,6 +6,7 @@ import TransactionList from './components/TransactionList'
 import TransactionModal from './components/TransactionModal'
 import IncomePage from './components/IncomePage'
 import ExpensePage from './components/ExpensePage'
+import SaldosPage from './components/SaldosPage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
@@ -551,6 +552,11 @@ function App() {
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
+          />
+        ) : view === 'saldos' ? (
+          <SaldosPage
+            user={user}
+            transactions={state.transactions}
           />
         ) : view === 'recurring' ? (
           <RecurringPage

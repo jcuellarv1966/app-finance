@@ -1,10 +1,11 @@
-import { LayoutDashboard, ArrowUpCircle, ArrowDownCircle, Calendar, Settings, Wallet, LogOut, User, Tag } from 'lucide-react'
+import { LayoutDashboard, ArrowUpCircle, ArrowDownCircle, Calendar, Settings, Wallet, LogOut, User, Tag, PieChart } from 'lucide-react'
 
 const Sidebar = ({ currentView, setView, onLogout, user }) => {
   const navItems = [
     { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { id: 'income', icon: ArrowUpCircle, label: 'Ingresos' },
     { id: 'expense', icon: ArrowDownCircle, label: 'Gastos' },
+    { id: 'saldos', icon: PieChart, label: 'Saldos' },
     { id: 'categories', icon: Tag, label: 'Categorías' },
     { id: 'recurring', icon: Calendar, label: 'Recurrentes', badge: 0 },
     { id: 'settings', icon: Settings, label: 'Ajustes' },
