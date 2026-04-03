@@ -63,25 +63,66 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
             {/* Navigation */}
             <nav className="flex-1">
               <ul className="space-y-2">
-                {navItems.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      onClick={() => handleNavClick(item.id)}
-                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                        ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                        : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                        }`}
-                    >
-                      <item.icon size={20} />
-                      <span className="font-medium">{item.label}</span>
-                      {item.badge !== undefined && item.badge > 0 && (
-                        <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                ))}
+                {navItems.map((item, index) => {
+                  const isSecondToLast = index === navItems.length - 2;
+                  const isLast = index === navItems.length - 1;
+
+                  if (isSecondToLast) {
+                    return (
+                      <li key={item.id} className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => handleNavClick(item.id)}
+                          className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                            ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                            : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                        >
+                          <item.icon size={18} />
+                          <span className="font-medium text-sm">{item.label}</span>
+                        </button>
+                        {(() => {
+                          const nextItem = navItems[index + 1];
+                          return (
+                            <button
+                              onClick={() => handleNavClick(nextItem.id)}
+                              className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === nextItem.id
+                                ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                                }`}
+                            >
+                              <nextItem.icon size={18} />
+                              <span className="font-medium text-sm">{nextItem.label}</span>
+                            </button>
+                          );
+                        })()}
+                      </li>
+                    );
+                  }
+
+                  if (isLast) {
+                    return null;
+                  }
+
+                  return (
+                    <li key={item.id}>
+                      <button
+                        onClick={() => handleNavClick(item.id)}
+                        className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                          ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                          }`}
+                      >
+                        <item.icon size={20} />
+                        <span className="font-medium">{item.label}</span>
+                        {item.badge !== undefined && item.badge > 0 && (
+                          <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
 
@@ -126,25 +167,70 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
 
       <nav className="flex-1">
         <ul className="space-y-2">
-          {navItems.map((item) => (
-            <li key={item.id}>
-              <button
-                onClick={() => setView(item.id)}
-                className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                  ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                  }`}
-              >
-                <item.icon size={20} />
-                <span className="font-medium">{item.label}</span>
-                {item.badge !== undefined && item.badge > 0 && (
-                  <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
+          {navItems.map((item, index) => {
+            // Check if this is the second-to-last item (categories)
+            const isSecondToLast = index === navItems.length - 2;
+            const isLast = index === navItems.length - 1;
+
+            // Render categories and settings side by side
+            if (isSecondToLast) {
+              return (
+                <li key={item.id} className="grid grid-cols-2 gap-2">
+                  <button
+                    onClick={() => setView(item.id)}
+                    className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                      ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                      }`}
+                  >
+                    <item.icon size={18} />
+                    <span className="font-medium text-sm">{item.label}</span>
+                  </button>
+                  {(() => {
+                    const nextItem = navItems[index + 1];
+                    return (
+                      <button
+                        onClick={() => setView(nextItem.id)}
+                        className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === nextItem.id
+                          ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                          }`}
+                      >
+                        <nextItem.icon size={18} />
+                        <span className="font-medium text-sm">{nextItem.label}</span>
+                      </button>
+                    );
+                  })()}
+                </li>
+              );
+            }
+
+            // Skip settings (already rendered with categories)
+            if (isLast) {
+              return null;
+            }
+
+            // Render other items normally
+            return (
+              <li key={item.id}>
+                <button
+                  onClick={() => setView(item.id)}
+                  className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                    ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                    }`}
+                >
+                  <item.icon size={20} />
+                  <span className="font-medium">{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 

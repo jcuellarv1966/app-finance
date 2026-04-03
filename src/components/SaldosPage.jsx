@@ -5,10 +5,24 @@ import { TrendingUp, TrendingDown, Wallet, Calendar, DollarSign } from 'lucide-r
 const SaldosPage = ({ user, transactions }) => {
   const [saldos, setSaldos] = useState([])
   const [loading, setLoading] = useState(true)
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  })
+  const [selectedMonth, setSelectedMonth] = useState('')
+  const [initialMonthSet, setInitialMonthSet] = useState(false)
+
+  // Automatically select the most recent month with data once saldos are calculated
+  useEffect(() => {
+    if (!loading && !initialMonthSet) {
+      if (saldos.length > 0) {
+        const months = Array.from(new Set(saldos.map(s => s.fecha.substring(0, 7)))).sort().reverse()
+        if (months.length > 0) {
+          setSelectedMonth(months[0])
+        }
+      } else {
+        const now = new Date()
+        setSelectedMonth(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+      }
+      setInitialMonthSet(true)
+    }
+  }, [saldos, loading, initialMonthSet])
 
   // Calculate balances from transactions
   useEffect(() => {
