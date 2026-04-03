@@ -40,29 +40,46 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
 
 
 
-  // Summaries (based on filtered transactions)
-  const today = new Date()
-  const currentMonth = today.getMonth()
-  const currentYear = today.getFullYear()
+  // Summaries (based on contextual reference date from selection)
+  const getReferenceDate = () => {
+    if (headerEndDate) return new Date(headerEndDate + 'T00:00:00')
+    if (headerStartDate) return new Date(headerStartDate + 'T00:00:00')
+    if (expenseTransactions.length > 0) {
+      const maxDate = expenseTransactions.reduce((max, t) => t.date > max ? t.date : max, expenseTransactions[0].date)
+      return new Date(maxDate + 'T00:00:00')
+    }
+    return new Date()
+  }
 
-  const sevenDaysAgo = new Date()
-  sevenDaysAgo.setDate(today.getDate() - 7)
+  const refDate = getReferenceDate()
+  const currentMonth = refDate.getMonth()
+  const currentYear = refDate.getFullYear()
+
+  const sevenDaysAgo = new Date(refDate)
+  sevenDaysAgo.setDate(refDate.getDate() - 6)
 
   const janFirst = new Date(currentYear, 0, 1)
+  const endOfMonth = new Date(currentYear, currentMonth + 1, 0)
 
-  const weeklyExpense = filteredByDate
-    .filter(t => new Date(t.date) >= sevenDaysAgo)
+  const weeklyExpense = expenseTransactions
+    .filter(t => {
+      const d = new Date(t.date + 'T00:00:00')
+      return d >= sevenDaysAgo && d <= refDate
+    })
     .reduce((sum, t) => sum + t.amount, 0)
 
-  const monthlyExpense = filteredByDate
+  const monthlyExpense = expenseTransactions
     .filter(t => {
-      const d = new Date(t.date)
+      const d = new Date(t.date + 'T00:00:00')
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear
     })
     .reduce((sum, t) => sum + t.amount, 0)
 
-  const yearlyExpense = filteredByDate
-    .filter(t => new Date(t.date) >= janFirst)
+  const yearlyExpense = expenseTransactions
+    .filter(t => {
+      const d = new Date(t.date + 'T00:00:00')
+      return d >= janFirst && d <= endOfMonth
+    })
     .reduce((sum, t) => sum + t.amount, 0)
 
   // Filtering & Sorting

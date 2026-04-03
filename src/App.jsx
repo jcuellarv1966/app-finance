@@ -54,6 +54,24 @@ function App() {
     startDate: getStartOfMonth(),
     endDate: getEndOfMonth()
   })
+  const [initialDashboardMonthSet, setInitialDashboardMonthSet] = useState(false)
+
+  // Automatically select the most recent month with data once transactions are loaded
+  useEffect(() => {
+    if (state.transactions.length > 0 && !initialDashboardMonthSet) {
+      const latestDateStr = state.transactions.reduce((max, t) => t.date > max ? t.date : max, state.transactions[0].date);
+      const latestDate = new Date(latestDateStr + 'T00:00:00');
+      const year = latestDate.getFullYear();
+      const month = String(latestDate.getMonth() + 1).padStart(2, '0');
+      const lastDay = new Date(year, latestDate.getMonth() + 1, 0).getDate();
+      
+      setDateFilter({
+        startDate: `${year}-${month}-01`,
+        endDate: `${year}-${month}-${String(lastDay).padStart(2, '0')}`
+      });
+      setInitialDashboardMonthSet(true);
+    }
+  }, [state.transactions, initialDashboardMonthSet]);
 
   // Mobile menu state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
