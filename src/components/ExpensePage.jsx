@@ -106,48 +106,74 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
           </h2>
           <p className="text-slate-400 mt-1 text-sm lg:text-base">Control exhaustivo de tus salidas de dinero</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase whitespace-nowrap">Desde:</label>
-            <input
-              ref={(ref) => {
-                if (ref) {
-                  ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
-                }
-              }}
-              type="date"
-              value={headerStartDate}
-              onChange={(e) => setHeaderStartDate(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none w-[110px]"
-            />
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="flex-1 w-full flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+            <label className="text-[10px] font-semibold text-slate-500 uppercase">Desde:</label>
+            <div className="relative flex-1 flex items-center">
+              <input
+                ref={(ref) => {
+                  if (ref) {
+                    ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                  }
+                }}
+                type="date"
+                value={headerStartDate}
+                onChange={(e) => setHeaderStartDate(e.target.value)}
+                className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.previousSibling;
+                  input?.showPicker?.();
+                }}
+                className="absolute right-0 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <Calendar size={14} />
+              </button>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl px-2 py-1.5">
-            <label className="text-[10px] font-semibold text-slate-500 uppercase whitespace-nowrap">Hasta:</label>
-            <input
-              ref={(ref) => {
-                if (ref) {
-                  ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
-                }
-              }}
-              type="date"
-              value={headerEndDate}
-              onChange={(e) => setHeaderEndDate(e.target.value)}
-              className="bg-transparent text-xs text-white focus:outline-none w-[110px]"
-            />
+          <div className="flex-1 w-full flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+            <label className="text-[10px] font-semibold text-slate-500 uppercase">Hasta:</label>
+            <div className="relative flex-1 flex items-center">
+              <input
+                ref={(ref) => {
+                  if (ref) {
+                    ref.style.setProperty('-webkit-calendar-picker-indicator', 'none', 'important');
+                  }
+                }}
+                type="date"
+                value={headerEndDate}
+                onChange={(e) => setHeaderEndDate(e.target.value)}
+                className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  const input = e.currentTarget.previousSibling;
+                  input?.showPicker?.();
+                }}
+                className="absolute right-0 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <Calendar size={14} />
+              </button>
+            </div>
           </div>
           {(headerStartDate || headerEndDate) && (
             <button
               onClick={() => { setHeaderStartDate(''); setHeaderEndDate(''); }}
-              className="text-xs text-slate-400 hover:text-white whitespace-nowrap px-2 py-1.5"
+              className="text-xs text-slate-400 hover:text-white text-left px-1 whitespace-nowrap"
             >
-              Limpiar
+              Limpiar filtros
             </button>
           )}
           <button
             onClick={onAdd}
-            className="flex items-center gap-1.5 bg-expense hover:bg-rose-600 px-3 py-1.5 rounded-xl text-sm font-bold transition-all shadow-lg shadow-rose-500/20 active:scale-95 whitespace-nowrap ml-auto"
+            className="w-full md:w-auto flex items-center justify-center gap-2 bg-expense hover:bg-rose-600 px-4 py-3 rounded-xl text-sm font-bold transition-all shadow-lg shadow-rose-500/20 active:scale-95 whitespace-nowrap"
           >
-            <Plus size={16} />
+            <Plus size={18} />
             Nuevo Gasto
           </button>
         </div>

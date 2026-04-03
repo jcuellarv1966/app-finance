@@ -272,11 +272,10 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-white/10">
-                <td colSpan="3" className="px-4 py-4 text-right font-bold text-white">TOTAL:</td>
+                <td colSpan="4" className="px-4 py-4 text-right font-bold text-white text-lg">TOTAL:</td>
                 <td className="px-4 py-4 text-right font-bold text-income text-xl">
                   {formatCurrency(totalAmount)}
                 </td>
-                <td></td>
               </tr>
             </tfoot>
           </table>
