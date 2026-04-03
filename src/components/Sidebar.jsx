@@ -1,12 +1,12 @@
 import { LayoutDashboard, ArrowUpCircle, ArrowDownCircle, Calendar, Settings, Wallet, LogOut, User, Tag, PieChart, X, Menu, Table, BarChart3 } from 'lucide-react'
 
-const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobile }) => {
+const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, onClose, isMobile }) => {
   const navItems = [
     { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { id: 'income', icon: ArrowUpCircle, label: 'Ingresos' },
     { id: 'expense', icon: ArrowDownCircle, label: 'Gastos' },
     { id: 'saldos', icon: PieChart, label: 'Saldos' },
-    { id: 'resumen', icon: Table, label: 'Resumen' },
+    { id: 'resumen', icon: Table, label: 'Resumen de Gastos' },
     { id: 'consolidado', icon: BarChart3, label: 'Consolidado' },
     { id: 'categories', icon: Tag, label: 'Categorías' },
     { id: 'recurring', icon: Calendar, label: 'Recurrentes', badge: 0 },
@@ -57,7 +57,7 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
               </div>
               <div className="overflow-hidden">
                 <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Usuario</p>
-                <p className="text-sm font-bold text-white truncate">{user?.email?.split('@')[0] || 'Invitado'}</p>
+                <p className="text-sm font-bold text-white truncate">{userProfile?.full_name || user?.email?.split('@')[0] || 'Invitado'}</p>
               </div>
             </div>
 
@@ -163,7 +163,7 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
           </div>
           <div className="overflow-hidden">
             <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Usuario</p>
-            <p className="text-xs font-bold text-white truncate">{user?.email?.split('@')[0] || 'Invitado'}</p>
+            <p className="text-xs font-bold text-white truncate">{userProfile?.full_name || user?.email?.split('@')[0] || 'Invitado'}</p>
           </div>
         </div>
       </div>

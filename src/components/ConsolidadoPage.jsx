@@ -196,8 +196,9 @@ const ConsolidadoPage = () => {
   const [selectedYear, setSelectedYear] = useState('todos')
   const [collapsedSections, setCollapsedSections] = useState({})
   const [showDebug, setShowDebug] = useState(false)
+  const [userProfile, setUserProfile] = useState(null)
 
-  // Cargar transacciones y categorías desde Supabase
+  // Cargar transacciones, categorías y perfil del usuario desde Supabase
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -205,6 +206,20 @@ const ConsolidadoPage = () => {
         if (!user) {
           setLoading(false)
           return
+        }
+
+        // Cargar perfil del usuario desde la tabla profiles
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('full_name, email')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        if (!profileError && profile) {
+          setUserProfile(profile)
+          console.log('[Consolidado] Perfil del usuario cargado:', profile)
+        } else if (profileError) {
+          console.warn('[Consolidado] Error cargando perfil:', profileError)
         }
 
         // Cargar transacciones
@@ -682,6 +697,9 @@ const ConsolidadoPage = () => {
           <p className="text-slate-400 mt-1">
             Cuadro consolidado de ingresos y egresos - Conciliación de cuentas
           </p>
+          <p className="text-emerald-400 text-sm mt-2 font-semibold">
+            👤 {userProfile?.full_name || userProfile?.email || 'Cargando usuario...'}
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
@@ -755,7 +773,7 @@ const ConsolidadoPage = () => {
         <div className="glass-card rounded-2xl border border-white/10 overflow-hidden">
           <div className="p-6 border-b border-white/10">
             <h2 className="text-lg font-bold text-white">
-              Conciliación de Cuentas - Cuellar Velasquez Jorge
+              Conciliación de Cuentas
             </h2>
             <p className="text-xs text-slate-400 mt-1">
               {mesesFiltrados.length} meses | {selectedYear === 'todos' ? 'Todos los años' : `Año ${selectedYear}`} | {transactions.length} transacciones

@@ -6,35 +6,72 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
 
-  // Initialize date filters from localStorage or empty string
+  // Initialize date filters: default to last month with income data
   const [headerStartDate, setHeaderStartDate] = useState(() => {
-    return localStorage.getItem('income_header_start_date') || ''
+    const saved = localStorage.getItem('income_header_start_date')
+    if (saved) return saved
+    return null // Will be set automatically when transactions load
   })
   const [headerEndDate, setHeaderEndDate] = useState(() => {
-    return localStorage.getItem('income_header_end_date') || ''
+    const saved = localStorage.getItem('income_header_end_date')
+    if (saved) return saved
+    return null // Will be set automatically when transactions load
   })
+
+  // Auto-set date filters to last month with data when transactions change and no filters exist
+  useEffect(() => {
+    // Only auto-set if both are null (not saved in localStorage) or empty strings
+    const hasNoFilters = !headerStartDate || headerStartDate === ''
+    if (transactions.length > 0 && hasNoFilters) {
+      const incomeTx = transactions.filter(t => t.type === 'income')
+      if (incomeTx.length > 0) {
+        // Find the last month with income data
+        const sortedByDate = [...incomeTx].sort((a, b) => b.date.localeCompare(a.date))
+        const latestDate = new Date(sortedByDate[0].date + 'T00:00:00')
+        const year = latestDate.getFullYear()
+        const month = latestDate.getMonth()
+
+        const firstDayOfMonth = new Date(year, month, 1)
+        const lastDayOfMonth = new Date(year, month + 1, 0)
+
+        const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`
+        const endDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`
+
+        console.log('[IncomePage] Auto-setting filters to last month:', startDate, 'to', endDate)
+        setHeaderStartDate(startDate)
+        setHeaderEndDate(endDate)
+      }
+    }
+  }, [transactions])
 
   // Persist date filters to localStorage
   useEffect(() => {
-    localStorage.setItem('income_header_start_date', headerStartDate)
+    if (headerStartDate !== null) {
+      localStorage.setItem('income_header_start_date', headerStartDate)
+    }
   }, [headerStartDate])
 
   useEffect(() => {
-    localStorage.setItem('income_header_end_date', headerEndDate)
+    if (headerEndDate !== null) {
+      localStorage.setItem('income_header_end_date', headerEndDate)
+    }
   }, [headerEndDate])
+
+  // Handler to clear filters and reset to last month with data
+  const clearDateFilters = () => {
+    setHeaderStartDate(null)
+    setHeaderEndDate(null)
+    localStorage.removeItem('income_header_start_date')
+    localStorage.removeItem('income_header_end_date')
+  }
 
   const incomeTransactions = useMemo(() => transactions.filter(t => t.type === 'income'), [transactions])
 
   // Filter by date range (header filter)
   const filteredByDate = useMemo(() => {
     return incomeTransactions.filter(t => {
-      if (!headerStartDate && !headerEndDate) return true
-      if (headerStartDate && headerEndDate) {
-        return t.date >= headerStartDate && t.date <= headerEndDate
-      }
-      if (headerStartDate) return t.date >= headerStartDate
-      if (headerEndDate) return t.date <= headerEndDate
-      return true
+      if (!headerStartDate || !headerEndDate) return true
+      return t.date >= headerStartDate && t.date <= headerEndDate
     })
   }, [incomeTransactions, headerStartDate, headerEndDate])
 
@@ -117,7 +154,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
                   }
                 }}
                 type="date"
-                value={headerStartDate}
+                value={headerStartDate || ''}
                 onChange={(e) => setHeaderStartDate(e.target.value)}
                 className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
               />
@@ -144,7 +181,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
                   }
                 }}
                 type="date"
-                value={headerEndDate}
+                value={headerEndDate || ''}
                 onChange={(e) => setHeaderEndDate(e.target.value)}
                 className="bg-transparent text-xs text-white focus:outline-none pr-4 w-full"
               />
@@ -161,9 +198,9 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               </button>
             </div>
           </div>
-          {(headerStartDate || headerEndDate) && (
+          {(headerStartDate !== null || headerEndDate !== null) && (
             <button
-              onClick={() => { setHeaderStartDate(''); setHeaderEndDate(''); }}
+              onClick={clearDateFilters}
               className="text-xs text-slate-400 hover:text-white text-left px-1 whitespace-nowrap"
             >
               Limpiar filtros

@@ -90,19 +90,87 @@ function App() {
 
   // Auth State
   const [user, setUser] = useState(null)
+  const [userProfile, setUserProfile] = useState(null)
   const [loading, setLoading] = useState(true)
 
   // Check active session on mount
   useEffect(() => {
     const getSession = async () => {
       const { data: { session } } = await supabase.auth.getSession()
-      setUser(session?.user ?? null)
+      const currentUser = session?.user ?? null
+      setUser(currentUser)
+
+      // Extract user full_name from auth metadata or profiles table
+      if (currentUser) {
+        let fullName = currentUser.user_metadata?.full_name ||
+          currentUser.user_metadata?.name
+
+        // If not in metadata, try profiles table
+        if (!fullName) {
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('full_name')
+              .eq('id', currentUser.id)
+              .maybeSingle()
+
+            if (!error && profile?.full_name) {
+              fullName = profile.full_name
+            }
+          } catch (err) {
+            console.warn('[Auth] Could not fetch profile:', err)
+          }
+        }
+
+        // Fallback to email username
+        if (!fullName) {
+          fullName = currentUser.email?.split('@')[0]
+        }
+
+        setUserProfile({ full_name: fullName, email: currentUser.email })
+        console.log('[Auth] User loaded, full_name:', fullName)
+      }
+
       setLoading(false)
     }
     getSession()
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const currentUser = session?.user ?? null
+      setUser(currentUser)
+
+      // Extract user full_name from auth metadata or profiles table
+      if (currentUser) {
+        let fullName = currentUser.user_metadata?.full_name ||
+          currentUser.user_metadata?.name
+
+        // If not in metadata, try profiles table
+        if (!fullName) {
+          try {
+            const { data: profile, error } = await supabase
+              .from('profiles')
+              .select('full_name')
+              .eq('id', currentUser.id)
+              .maybeSingle()
+
+            if (!error && profile?.full_name) {
+              fullName = profile.full_name
+            }
+          } catch (err) {
+            console.warn('[Auth] Could not fetch profile:', err)
+          }
+        }
+
+        // Fallback to email username
+        if (!fullName) {
+          fullName = currentUser.email?.split('@')[0]
+        }
+
+        setUserProfile({ full_name: fullName, email: currentUser.email })
+        console.log('[Auth] User loaded, full_name:', fullName)
+      } else {
+        setUserProfile(null)
+      }
     })
 
     return () => subscription.unsubscribe()
@@ -470,6 +538,7 @@ function App() {
         setView={setView}
         onLogout={handleLogout}
         user={user}
+        userProfile={userProfile}
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
         isMobile={isMobile}
