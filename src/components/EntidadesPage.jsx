@@ -297,6 +297,7 @@ const EntidadesPage = () => {
 
       let result
       if (editingEntidad) {
+        // Actualizar cuenta existente
         const { data: updated, error } = await supabase
           .from('entidades_financieras')
           .update(entidadData)
@@ -311,6 +312,7 @@ const EntidadesPage = () => {
         }
         result = updated
       } else {
+        // Crear nueva cuenta bancaria
         const { data: created, error } = await supabase
           .from('entidades_financieras')
           .insert([entidadData])
@@ -323,6 +325,31 @@ const EntidadesPage = () => {
           return
         }
         result = created
+
+        // Registrar movimiento bancario de abono inicial (Deposito de Apertura)
+        const montoInicial = parseFloat(data.monto_inicial) || 0
+        if (montoInicial > 0) {
+          const { error: movError } = await supabase
+            .from('finance_transactions')
+            .insert([{
+              user_id: user.id,
+              entidad_id: result.id,
+              fecha: data.fecha_apertura,
+              concepto: 'Deposito de Apertura',
+              tipo_transaccion: 'Abono',
+              monto: montoInicial,
+              saldo_contable: montoInicial,
+              categoria: 'Deposito Inicial'
+            }])
+
+          if (movError) {
+            console.error('[Entidades] Error registrando movimiento inicial:', movError)
+            // No bloqueamos el flujo, pero informamos al usuario
+            alert('Cuenta creada, pero hubo un problema al registrar el movimiento inicial. Puedes agregarlo manualmente.')
+          } else {
+            console.log('[Entidades] Movimiento de apertura registrado automáticamente:', montoInicial)
+          }
+        }
       }
 
       setEntidades(prev => {
@@ -459,13 +486,12 @@ const EntidadesPage = () => {
                   <td className="px-2 py-3 text-xs text-slate-300 font-mono whitespace-nowrap">{e.numero_cuenta}</td>
                   <td className="px-2 py-3 text-xs text-slate-400 font-mono whitespace-nowrap">{e.cci || '-'}</td>
                   <td className="px-2 py-3 whitespace-nowrap">
-                    <span className={`px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
-                      e.tipo_tarjeta === 'Credito' 
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                    <span className={`px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${e.tipo_tarjeta === 'Credito'
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                         : e.tipo_tarjeta === 'Debito'
                           ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
                           : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
-                    }`}>
+                      }`}>
                       {e.tipo_tarjeta}
                     </span>
                   </td>

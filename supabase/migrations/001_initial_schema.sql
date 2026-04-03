@@ -129,25 +129,68 @@ CREATE TRIGGER update_transactions_updated_at BEFORE UPDATE ON public.transactio
 CREATE OR REPLACE FUNCTION public.insert_default_categories()
 RETURNS TRIGGER AS $$
 BEGIN
-  -- Default expense categories
+  -- Default expense categories (from Categories.csv)
   INSERT INTO public.categories (user_id, name, type) VALUES
+    (NEW.id, 'Ajuste por Diferencia', 'expense'),
     (NEW.id, 'Alquiler', 'expense'),
+    (NEW.id, 'Alquileres de Inmuebles', 'expense'),
+    (NEW.id, 'Articulos Personales', 'expense'),
+    (NEW.id, 'Articulos Personales para Terceros', 'expense'),
+    (NEW.id, 'Cambio de Divisas', 'expense'),
+    (NEW.id, 'Combustibles', 'expense'),
     (NEW.id, 'Comida', 'expense'),
-    (NEW.id, 'Transporte', 'expense'),
-    (NEW.id, 'Servicios', 'expense'),
-    (NEW.id, 'Salud', 'expense'),
-    (NEW.id, 'Ocio', 'expense'),
+    (NEW.id, 'Compra de 01 Balon de Gas', 'expense'),
+    (NEW.id, 'Compra de US$', 'expense'),
     (NEW.id, 'Compras', 'expense'),
-    (NEW.id, 'Otros', 'expense');
-  
+    (NEW.id, 'Corte de Pelo', 'expense'),
+    (NEW.id, 'Costos por Envios de Dinero', 'expense'),
+    (NEW.id, 'Depositos Bancarios', 'expense'),
+    (NEW.id, 'Devolucion de Prestamos', 'expense'),
+    (NEW.id, 'Envios de Dinero', 'expense'),
+    (NEW.id, 'Equipos, Perifericos y Accesorios', 'expense'),
+    (NEW.id, 'Esparcimiento', 'expense'),
+    (NEW.id, 'Fotocopias', 'expense'),
+    (NEW.id, 'Gastos Medicos', 'expense'),
+    (NEW.id, 'Gastos Varios', 'expense'),
+    (NEW.id, 'Habilitacion de Infraestructura', 'expense'),
+    (NEW.id, 'Internet', 'expense'),
+    (NEW.id, 'Llamadas Telefonicas', 'expense'),
+    (NEW.id, 'Mascotas', 'expense'),
+    (NEW.id, 'Materiales de Limpieza', 'expense'),
+    (NEW.id, 'Materiales de Oficina', 'expense'),
+    (NEW.id, 'Materiales Educativos', 'expense'),
+    (NEW.id, 'Ocio', 'expense'),
+    (NEW.id, 'Otros', 'expense'),
+    (NEW.id, 'Pago de Remuneraciones', 'expense'),
+    (NEW.id, 'Pago de Servicios Publicos', 'expense'),
+    (NEW.id, 'Pasajes', 'expense'),
+    (NEW.id, 'Prestamos a Terceros', 'expense'),
+    (NEW.id, 'Propaganda y Publicidad', 'expense'),
+    (NEW.id, 'Resarcimiento para Terceros', 'expense'),
+    (NEW.id, 'Retiros Bancarios', 'expense'),
+    (NEW.id, 'Ropa y Accesorios', 'expense'),
+    (NEW.id, 'Salud', 'expense'),
+    (NEW.id, 'Servicios', 'expense'),
+    (NEW.id, 'Servicios de Lavanderia', 'expense'),
+    (NEW.id, 'Trámites', 'expense'),
+    (NEW.id, 'Transporte', 'expense'),
+    (NEW.id, 'Transportes Interprovinciales', 'expense'),
+    (NEW.id, 'Tributos por Pagar', 'expense'),
+    (NEW.id, 'Viaticos', 'expense');
+
   -- Default income categories
   INSERT INTO public.categories (user_id, name, type) VALUES
     (NEW.id, 'Sueldo', 'income'),
     (NEW.id, 'Venta', 'income'),
     (NEW.id, 'Inversión', 'income'),
     (NEW.id, 'Regalo', 'income'),
-    (NEW.id, 'Otros', 'income');
-    
+    (NEW.id, 'Ingresos Extra', 'income'),
+    (NEW.id, 'Otros', 'income'),
+    (NEW.id, 'Alquileres de Locales', 'income'),
+    (NEW.id, 'TEC DATA - Ingresos x Matriculas y Pensiones', 'income'),
+    (NEW.id, 'Prestamos de Terceros', 'income'),
+    (NEW.id, 'Aportes de Terceros', 'income');
+
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;

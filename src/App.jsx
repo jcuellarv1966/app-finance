@@ -20,8 +20,55 @@ import { Plus, LogOut, Calendar, Menu, Wallet } from 'lucide-react'
 const STORAGE_KEY = 'finance_app_react_data'
 
 const DEFAULT_CATEGORIES = {
-  expense: ['Alquiler', 'Comida', 'Transporte', 'Servicios', 'Salud', 'Ocio', 'Compras', 'Gastos Varios'],
-  income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra']
+  expense: [
+    'Ajuste por Diferencia',
+    'Alquiler',
+    'Alquileres de Inmuebles',
+    'Articulos Personales',
+    'Articulos Personales para Terceros',
+    'Cambio de Divisas',
+    'Combustibles',
+    'Comida',
+    'Compra de 01 Balon de Gas',
+    'Compra de US$',
+    'Compras',
+    'Corte de Pelo',
+    'Costos por Envios de Dinero',
+    'Depositos Bancarios',
+    'Devolucion de Prestamos',
+    'Envios de Dinero',
+    'Equipos, Perifericos y Accesorios',
+    'Esparcimiento',
+    'Fotocopias',
+    'Gastos Medicos',
+    'Gastos Varios',
+    'Habilitacion de Infraestructura',
+    'Internet',
+    'Llamadas Telefonicas',
+    'Mascotas',
+    'Materiales de Limpieza',
+    'Materiales de Oficina',
+    'Materiales Educativos',
+    'Ocio',
+    'Otros',
+    'Pago de Remuneraciones',
+    'Pago de Servicios Publicos',
+    'Pasajes',
+    'Prestamos a Terceros',
+    'Propaganda y Publicidad',
+    'Resarcimiento para Terceros',
+    'Retiros Bancarios',
+    'Ropa y Accesorios',
+    'Salud',
+    'Servicios',
+    'Servicios de Lavanderia',
+    'Trámites',
+    'Transporte',
+    'Transportes Interprovinciales',
+    'Tributos por Pagar',
+    'Viaticos'
+  ],
+  income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra', 'Otros']
 }
 
 // Helper para obtener fecha inicial del mes actual
@@ -207,7 +254,7 @@ function App() {
     console.log('[Data] Loading data for user:', user.id)
 
     try {
-      // Load categories
+      // ── CATEGORÍAS ─────────────────────────────────────────────────────
       console.log('[Data] Loading categories...')
       const { data: categoriesData, error: categoriesError } = await supabase
         .from('categories')
@@ -216,16 +263,59 @@ function App() {
 
       if (categoriesError) {
         console.error('[Data] Categories error:', categoriesError)
+        // Fallback a defaults si hay error
+        setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       } else {
-        console.log('[Data] Categories loaded:', categoriesData?.length || 0)
-        if (categoriesData && categoriesData.length > 0) {
-          const expense = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
-          const income = categoriesData.filter(c => c.type === 'income').map(c => c.name)
-          setState(prev => ({ ...prev, categories: { expense, income } }))
+        console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
+
+        const dbExpenseNames = (categoriesData || [])
+          .filter(c => c.type === 'expense')
+          .map(c => c.name)
+        const dbIncomeNames = (categoriesData || [])
+          .filter(c => c.type === 'income')
+          .map(c => c.name)
+
+        // AUTO-SYNC: Detectar categorías faltantes para este usuario
+        const missingExpense = DEFAULT_CATEGORIES.expense.filter(
+          name => !dbExpenseNames.includes(name)
+        )
+        const missingIncome = DEFAULT_CATEGORIES.income.filter(
+          name => !dbIncomeNames.includes(name)
+        )
+
+        // Insertar categorías faltantes en segundo plano (no bloquea UI)
+        if (missingExpense.length > 0 || missingIncome.length > 0) {
+          console.log('[Data] Auto-insertando categorías faltantes:', {
+            expense: missingExpense.length, income: missingIncome.length
+          })
+          const toInsert = [
+            ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
+            ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
+          ]
+          supabase
+            .from('categories')
+            .upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
+            .then(({ error: insertErr }) => {
+              if (insertErr) console.warn('[Data] Auto-insert warning:', insertErr.message)
+              else console.log('[Data] Auto-insertadas', toInsert.length, 'categorías')
+            })
         }
+
+        // SIEMPRE combinar DB + DEFAULT para que el modal muestre la lista completa
+        // Esto garantiza que cualquier usuario vea las 46 categorías de gastos + las de ingreso
+        const mergedExpense = [
+          ...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])
+        ].sort((a, b) => a.localeCompare(b, 'es'))
+
+        const mergedIncome = [
+          ...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])
+        ]
+
+        console.log('[Data] Categorías finales - gasto:', mergedExpense.length, '| ingreso:', mergedIncome.length)
+        setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
       }
 
-      // Load transactions
+      // ── TRANSACCIONES ──────────────────────────────────────────────────
       console.log('[Data] Loading transactions...')
       const { data: transactionsData, error: transactionsError } = await supabase
         .from('transactions')

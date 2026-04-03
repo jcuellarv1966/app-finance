@@ -273,7 +273,8 @@
       "Bash(row *)",
       "Bash(row_idx)",
       "Bash(subprocess.check_call)",
-      "Bash(pyeof)"
+      "Bash(pyeof)",
+      "Bash(mv *)"
     ]
   },
   "$version": 3

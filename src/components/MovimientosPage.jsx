@@ -17,7 +17,7 @@ const formatDate = (dateStr) => {
 }
 
 // Modal para agregar/editar movimiento bancario
-const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, initialData }) => {
+const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, categoriasGasto, initialData }) => {
   const [formData, setFormData] = useState({
     entidad_id: '',
     fecha: getLocalDateString(),
@@ -161,30 +161,19 @@ const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, initialData }) 
               />
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Contable (opcional)</label>
-              <input
-                id="saldo_contable"
-                type="number"
-                step="0.01"
-                value={formData.saldo_contable}
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría de Gasto</label>
+              <select
+                id="categoria"
+                value={formData.categoria}
                 onChange={handleChange}
                 className="glass-input w-full text-sm"
-                placeholder="0.00"
-              />
+              >
+                <option value="">Seleccionar categoría...</option>
+                {categoriasGasto.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
             </div>
-          </div>
-
-          {/* Categoría */}
-          <div className="space-y-1.5">
-            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría (opcional)</label>
-            <input
-              id="categoria"
-              type="text"
-              value={formData.categoria}
-              onChange={handleChange}
-              className="glass-input w-full text-sm"
-              placeholder="Ej. Retiro en Efectivo, Pago de Servicios..."
-            />
           </div>
 
           {/* Botones */}
@@ -212,13 +201,14 @@ const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, initialData }) 
 const MovimientosPage = () => {
   const [movimientos, setMovimientos] = useState([])
   const [entidades, setEntidades] = useState([])
+  const [categoriasGasto, setCategoriasGasto] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [selectedEntidad, setSelectedEntidad] = useState('todas')
+  const [selectedEntidad, setSelectedEntidad] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingMovimiento, setEditingMovimiento] = useState(null)
 
-  // Cargar movimientos y entidades desde Supabase
+  // Cargar movimientos, entidades y categorías desde Supabase
   useEffect(() => {
     const loadData = async () => {
       try {
@@ -226,6 +216,24 @@ const MovimientosPage = () => {
         if (!user) {
           setLoading(false)
           return
+        }
+
+        // Cargar categorías de gastos desde la tabla categories
+        console.log('[Movimientos] Iniciando carga de categorías...')
+        const { data: catData, error: catError } = await supabase
+          .from('categories')
+          .select('name, type, user_id')
+          .eq('user_id', user.id)
+          .eq('type', 'expense')
+          .order('name')
+
+        if (catError) {
+          console.error('[Movimientos] ❌ Error cargando categorías:', catError)
+        } else {
+          const cats = catData ? catData.map(c => c.name) : []
+          setCategoriasGasto(cats)
+          console.log('[Movimientos] ✅ Categorías de gasto cargadas:', cats)
+          console.log('[Movimientos] Total:', cats.length)
         }
 
         // Cargar entidades
@@ -237,6 +245,10 @@ const MovimientosPage = () => {
 
         if (!entidadesError && entidadesData) {
           setEntidades(entidadesData)
+          // Auto-seleccionar la primera cuenta bancaria al cargar
+          if (entidadesData.length > 0) {
+            setSelectedEntidad(entidadesData[0].id)
+          }
         }
 
         // Cargar movimientos
@@ -269,12 +281,13 @@ const MovimientosPage = () => {
   // Filtrar por búsqueda y entidad seleccionada
   const filtered = useMemo(() => {
     return movimientos.filter(m => {
-      const matchSearch = !search || 
+      const matchSearch = !search ||
         m.concepto?.toLowerCase().includes(search.toLowerCase()) ||
         m.categoria?.toLowerCase().includes(search.toLowerCase())
-      
-      const matchEntidad = selectedEntidad === 'todas' || m.entidad_id === selectedEntidad
-      
+
+      // '' o 'todas' → mostrar todos; cualquier otro valor → filtrar por entidad
+      const matchEntidad = !selectedEntidad || selectedEntidad === 'todas' || m.entidad_id === selectedEntidad
+
       return matchSearch && matchEntidad
     })
   }, [movimientos, search, selectedEntidad])
@@ -382,15 +395,74 @@ const MovimientosPage = () => {
     }
   }
 
-  // Editar movimiento
-  const handleEdit = (movimiento) => {
-    setEditingMovimiento(movimiento)
-    setIsModalOpen(true)
+  // Función para cargar categorías de gastos
+  const loadCategorias = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        console.warn('[Movimientos] No hay usuario autenticado')
+        return
+      }
+
+      console.log('[Movimientos] Cargando categorías para user_id:', user.id)
+
+      // Consultar TODAS las categorías del usuario para debug
+      const { data: allCats, error: allError } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', user.id)
+
+      if (allError) {
+        console.error('[Movimientos] Error cargando TODAS las categorías:', allError)
+      } else {
+        console.log('[Movimientos] TODAS las categorías del usuario:', allCats?.length || 0, allCats)
+      }
+
+      // Consultar solo las categorías de expense
+      console.log('[Movimientos] Query: categories WHERE user_id =', user.id, 'AND type = expense')
+
+      const { data: catData, error: catError } = await supabase
+        .from('categories')
+        .select('name, type, user_id')
+        .eq('user_id', user.id)
+        .eq('type', 'expense')
+        .order('name')
+
+      if (catError) {
+        console.error('[Movimientos] Error cargando categorías de gasto:', catError)
+        console.error('[Movimientos] Detalle del error:', JSON.stringify(catError))
+      } else {
+        const cats = catData ? catData.map(c => c.name) : []
+        setCategoriasGasto(cats)
+        console.log('[Movimientos] ✅ Categorías de gasto cargadas correctamente:', cats.length)
+        console.log('[Movimientos] Lista de categorías:', cats)
+
+        if (cats.length === 0) {
+          console.warn('[Movimientos] ⚠️ No se encontraron categorías de gasto. Verifica que existan registros en la tabla categories con type=expense para este usuario.')
+        }
+      }
+    } catch (err) {
+      console.error('[Movimientos] Error inesperado cargando categorías:', err)
+    }
   }
 
   // Abrir modal para nuevo movimiento
-  const handleAdd = () => {
+  const handleAdd = async () => {
     setEditingMovimiento(null)
+    // Si no hay categorías cargadas, intentar cargarlas
+    if (categoriasGasto.length === 0) {
+      await loadCategorias()
+    }
+    setIsModalOpen(true)
+  }
+
+  // Editar movimiento
+  const handleEdit = async (movimiento) => {
+    setEditingMovimiento(movimiento)
+    // Si no hay categorías cargadas, intentar cargarlas
+    if (categoriasGasto.length === 0) {
+      await loadCategorias()
+    }
     setIsModalOpen(true)
   }
 
@@ -594,8 +666,8 @@ const MovimientosPage = () => {
 
         {filtered.length === 0 && (
           <div className="py-20 text-center text-slate-500">
-            {search || selectedEntidad !== 'todas' 
-              ? 'No se encontraron movimientos que coincidan con los filtros.' 
+            {search || (selectedEntidad && selectedEntidad !== 'todas')
+              ? 'No se encontraron movimientos para esta cuenta o filtro.'
               : 'No hay movimientos registrados aún. Agrega tu primer movimiento bancario.'}
           </div>
         )}
@@ -607,6 +679,7 @@ const MovimientosPage = () => {
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSubmit}
         entidades={entidades}
+        categoriasGasto={categoriasGasto}
         initialData={editingMovimiento}
       />
     </div>
