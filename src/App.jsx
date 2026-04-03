@@ -280,22 +280,21 @@ function App() {
         console.log('[Transaction] Created successfully:', resultTransaction)
       }
 
-      // Update local state
-      setState(prev => {
-        if (editingTransaction) {
-          return {
-            ...prev,
-            transactions: prev.transactions.map(t => t.id === editingTransaction.id ? resultTransaction : t)
-          }
-        }
-        return {
-          ...prev,
-          transactions: [resultTransaction, ...prev.transactions]
-        }
-      })
+      // Update local state - create new array to ensure React detects the change
+      const updatedTransactions = editingTransaction
+        ? state.transactions.map(t => t.id === editingTransaction.id ? resultTransaction : t)
+        : [resultTransaction, ...state.transactions]
+
+      console.log('[Transaction] Updating state:', updatedTransactions.length, 'transactions')
+
+      setState(prev => ({
+        ...prev,
+        transactions: updatedTransactions
+      }))
+
       setEditingTransaction(null)
       setIsModalOpen(false)
-      console.log('[Transaction] Local state updated')
+      console.log('[Transaction] Local state updated, modal closed')
     } catch (err) {
       console.error('[Transaction] Unexpected error:', err)
       alert('Error inesperado: ' + err.message)

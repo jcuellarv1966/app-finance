@@ -15,9 +15,8 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
     amount: '',
     name: '',
     category: '',
-    subcategory: '',
     date: getLocalDateString(),
-    frequency: 'once',
+    frequency: 'one-time',
     notes: ''
   })
 
@@ -34,7 +33,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
   const handleSubmit = (e) => {
     e.preventDefault()
     onSubmit({ ...formData, amount: parseFloat(formData.amount) })
-    onClose()
+    // Don't call onClose() here - let the parent component handle closing after async operation completes
   }
 
   const handleChange = (e) => {
@@ -122,20 +121,6 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Subcategoría</label>
-              <input
-                id="subcategory"
-                type="text"
-                value={formData.subcategory}
-                onChange={handleChange}
-                className="glass-input w-full text-sm"
-                placeholder="Opcional"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="space-y-1.5">
               <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
               <div className="relative flex items-center">
                 <input
@@ -163,21 +148,6 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
                   <Calendar size={16} />
                 </button>
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Frecuencia</label>
-              <select
-                id="frequency"
-                value={formData.frequency}
-                onChange={handleChange}
-                className="glass-input w-full text-sm"
-              >
-                <option value="once">Una vez</option>
-                <option value="daily">Diario</option>
-                <option value="weekly">Semanal</option>
-                <option value="monthly">Mensual</option>
-                <option value="yearly">Anual</option>
-              </select>
             </div>
           </div>
 
