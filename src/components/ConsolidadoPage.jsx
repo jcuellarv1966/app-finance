@@ -750,45 +750,154 @@ const ConsolidadoPage = () => {
         </div>
       </div>
 
-      {/* Data Table */}
-      <div className="glass-card rounded-2xl border border-white/10 overflow-hidden">
-        <div className="p-6 border-b border-white/10">
-          <h2 className="text-lg font-bold text-white">
-            Conciliación de Cuentas - Cuellar Velasquez Jorge
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            {mesesFiltrados.length} meses | {selectedYear === 'todos' ? 'Todos los años' : `Año ${selectedYear}`} | {transactions.length} transacciones
-          </p>
+      {/* Data Table - Desktop */}
+      <div className="hidden md:block">
+        <div className="glass-card rounded-2xl border border-white/10 overflow-hidden">
+          <div className="p-6 border-b border-white/10">
+            <h2 className="text-lg font-bold text-white">
+              Conciliación de Cuentas - Cuellar Velasquez Jorge
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              {mesesFiltrados.length} meses | {selectedYear === 'todos' ? 'Todos los años' : `Año ${selectedYear}`} | {transactions.length} transacciones
+            </p>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-white/5">
+                <tr>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider sticky left-0 bg-[#010101] min-w-[350px]">
+                    Concepto
+                  </th>
+                  {mesesFiltrados.map((mes, idx) => (
+                    <th
+                      key={idx}
+                      className="px-3 py-3 text-right text-[10px] font-semibold text-slate-400 uppercase tracking-wider min-w-[80px] whitespace-nowrap"
+                    >
+                      {mes.label}
+                    </th>
+                  ))}
+                  <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400 uppercase tracking-wider min-w-[120px] whitespace-nowrap bg-white/5">
+                    Acumulado
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {Object.entries(FILAS_CONSOLIDADO).map(([key, seccion]) =>
+                  renderSectionRow(key, seccion)
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Cards View */}
+      <div className="md:hidden space-y-4">
+        {/* Section selector */}
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {Object.entries(FILAS_CONSOLIDADO).map(([key, seccion]) => (
+            <button
+              key={key}
+              onClick={() => {
+                setCollapsedSections(prev => {
+                  const newState = {}
+                  Object.keys(FILAS_CONSOLIDADO).forEach(k => {
+                    newState[k] = k !== key
+                  })
+                  return newState
+                })
+              }}
+              className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold uppercase transition-all ${!collapsedSections[key]
+                ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                : 'bg-white/5 text-slate-400 border border-white/10'
+                }`}
+            >
+              {seccion.titulo}
+            </button>
+          ))}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-white/5">
-              <tr>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider sticky left-0 bg-[#010101] min-w-[350px]">
-                  Concepto
-                </th>
-                {mesesFiltrados.map((mes, idx) => (
-                  <th
-                    key={idx}
-                    className="px-3 py-3 text-right text-[10px] font-semibold text-slate-400 uppercase tracking-wider min-w-[80px] whitespace-nowrap"
-                  >
-                    {mes.label}
-                  </th>
-                ))}
-                <th className="px-4 py-3 text-right text-xs font-semibold text-emerald-400 uppercase tracking-wider min-w-[120px] whitespace-nowrap bg-white/5">
-                  Acumulado
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {/* Render all sections as proper table rows */}
-              {Object.entries(FILAS_CONSOLIDADO).map(([key, seccion]) =>
-                renderSectionRow(key, seccion)
-              )}
-            </tbody>
-          </table>
-        </div>
+        {/* Expanded sections */}
+        {Object.entries(FILAS_CONSOLIDADO).map(([key, seccion]) => {
+          if (collapsedSections[key]) return null
+
+          return (
+            <div key={key} className="space-y-3">
+              {/* Section header */}
+              <div className="flex items-center gap-2 px-1">
+                <h3 className="text-sm font-bold text-accent-primary uppercase tracking-wider">
+                  {seccion.titulo}
+                </h3>
+                <div className="flex-1 h-px bg-white/10"></div>
+              </div>
+
+              {/* Rows as cards */}
+              <div className="space-y-2">
+                {seccion.filas.map(fila => {
+                  const valores = getValoresFila(fila)
+                  const acumulado = calcularAcumulado(fila)
+
+                  return (
+                    <div key={fila.label} className="glass-card rounded-xl p-4 border border-white/10">
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-slate-300 flex-1">{fila.label}</span>
+                        <span className={`text-sm font-bold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                          {acumulado === 0 ? '-' : formatCurrency(acumulado)}
+                        </span>
+                      </div>
+                      {/* Monthly values as compact pills */}
+                      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+                        {valores.map((valor, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex-shrink-0 flex flex-col items-center px-2 py-1.5 rounded-lg min-w-[60px] ${valor === 0 ? 'bg-white/5' : valor < 0 ? 'bg-red-500/10' : 'bg-white/10'
+                              }`}
+                          >
+                            <span className="text-[9px] text-slate-500 font-medium">{mesesFiltrados[idx]?.label}</span>
+                            <span className={`text-[10px] font-mono font-semibold mt-0.5 ${valor === 0 ? 'text-slate-600' : valor < 0 ? 'text-red-400' : 'text-white'
+                              }`}>
+                              {valor === 0 ? '-' : formatCell(valor)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+
+                {/* Total row */}
+                {seccion.total && (() => {
+                  const valores = getValoresFila({
+                    label: seccion.total,
+                    categorias: [],
+                    tipo: key === 'ingresos' ? 'income' : 'expense',
+                    esTotalIngresos: key === 'ingresos',
+                    esTotalEgresos: key === 'egresos',
+                  })
+                  const acumulado = calcularAcumulado({
+                    label: seccion.total,
+                    categorias: [],
+                    tipo: key === 'ingresos' ? 'income' : 'expense',
+                    esTotalIngresos: key === 'ingresos',
+                    esTotalEgresos: key === 'egresos',
+                  })
+
+                  return (
+                    <div className="glass-card rounded-xl p-4 border-2 border-accent-primary/30 bg-gradient-to-br from-accent-primary/10 to-accent-secondary/5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">{seccion.total}</span>
+                        <span className={`text-base font-bold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                          {acumulado === 0 ? '-' : formatCurrency(acumulado)}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })()}
+              </div>
+            </div>
+          )
+        })}
       </div>
 
       {/* Legend */}
@@ -815,81 +924,83 @@ const ConsolidadoPage = () => {
             </button>
           </div>
         </div>
-      </div>
+      </div >
 
       {/* Debug Panel */}
-      {showDebug && (
-        <div className="glass-card rounded-2xl border border-yellow-500/30 overflow-hidden">
-          <div className="p-4 border-b border-white/10 bg-yellow-500/10">
-            <h3 className="text-sm font-bold text-yellow-400">🔍 Panel de Debug - Categorías NO Mapeadas</h3>
-            <p className="text-xs text-slate-400 mt-1">
-              Estas categorías de transacciones NO están siendo incluidas en el consolidado
-            </p>
-          </div>
-
-          <div className="p-4 space-y-4">
-            {/* Unmapped transactions */}
-            <div>
-              <h4 className="text-xs font-semibold text-slate-400 uppercase mb-2">
-                Transacciones sin mapeo ({transaccionesNoMapeadas.length} categorías)
-              </h4>
-              {transaccionesNoMapeadas.length === 0 ? (
-                <p className="text-sm text-emerald-400">✅ Todas las transacciones están correctamente mapeadas.</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-white/5">
-                      <tr>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-400">Tipo</th>
-                        <th className="px-3 py-2 text-left text-xs font-semibold text-slate-400">Categoría</th>
-                        <th className="px-3 py-2 text-right text-xs font-semibold text-slate-400">Transacciones</th>
-                        <th className="px-3 py-2 text-right text-xs font-semibold text-slate-400">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/5">
-                      {transaccionesNoMapeadas.map((item, idx) => (
-                        <tr key={idx} className="hover:bg-white/5">
-                          <td className="px-3 py-2">
-                            <span className={`text-xs px-2 py-0.5 rounded ${item.type === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                              {item.type === 'income' ? 'Ingreso' : 'Egreso'}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2 text-slate-300 font-mono text-xs">{item.category}</td>
-                          <td className="px-3 py-2 text-right text-white">{item.count}</td>
-                          <td className={`px-3 py-2 text-right font-mono text-xs ${item.total < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                            {formatCurrency(item.total)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+      {
+        showDebug && (
+          <div className="glass-card rounded-2xl border border-yellow-500/30 overflow-hidden">
+            <div className="p-4 border-b border-white/10 bg-yellow-500/10">
+              <h3 className="text-sm font-bold text-yellow-400">🔍 Panel de Debug - Categorías NO Mapeadas</h3>
+              <p className="text-xs text-slate-400 mt-1">
+                Estas categorías de transacciones NO están siendo incluidas en el consolidado
+              </p>
             </div>
 
-            {/* All categories in transactions */}
-            <div>
-              <h4 className="text-xs font-semibold text-slate-400 uppercase mb-2">
-                Todas las categorías en transacciones ({categoriasEnTransacciones.length})
-              </h4>
-              <div className="flex flex-wrap gap-1">
-                {categoriasEnTransacciones.map((cat, idx) => {
-                  const [tipo, nombre] = cat.split('|')
-                  return (
-                    <span
-                      key={idx}
-                      className={`text-[10px] px-2 py-0.5 rounded font-mono ${tipo === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}
-                    >
-                      {nombre}
-                    </span>
-                  )
-                })}
+            <div className="p-4 space-y-4">
+              {/* Unmapped transactions */}
+              <div>
+                <h4 className="text-xs font-semibold text-slate-400 uppercase mb-2">
+                  Transacciones sin mapeo ({transaccionesNoMapeadas.length} categorías)
+                </h4>
+                {transaccionesNoMapeadas.length === 0 ? (
+                  <p className="text-sm text-emerald-400">✅ Todas las transacciones están correctamente mapeadas.</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-white/5">
+                        <tr>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-slate-400">Tipo</th>
+                          <th className="px-3 py-2 text-left text-xs font-semibold text-slate-400">Categoría</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold text-slate-400">Transacciones</th>
+                          <th className="px-3 py-2 text-right text-xs font-semibold text-slate-400">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {transaccionesNoMapeadas.map((item, idx) => (
+                          <tr key={idx} className="hover:bg-white/5">
+                            <td className="px-3 py-2">
+                              <span className={`text-xs px-2 py-0.5 rounded ${item.type === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
+                                {item.type === 'income' ? 'Ingreso' : 'Egreso'}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 text-slate-300 font-mono text-xs">{item.category}</td>
+                            <td className="px-3 py-2 text-right text-white">{item.count}</td>
+                            <td className={`px-3 py-2 text-right font-mono text-xs ${item.total < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                              {formatCurrency(item.total)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* All categories in transactions */}
+              <div>
+                <h4 className="text-xs font-semibold text-slate-400 uppercase mb-2">
+                  Todas las categorías en transacciones ({categoriasEnTransacciones.length})
+                </h4>
+                <div className="flex flex-wrap gap-1">
+                  {categoriasEnTransacciones.map((cat, idx) => {
+                    const [tipo, nombre] = cat.split('|')
+                    return (
+                      <span
+                        key={idx}
+                        className={`text-[10px] px-2 py-0.5 rounded font-mono ${tipo === 'income' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}
+                      >
+                        {nombre}
+                      </span>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )
+      }
+    </div >
   )
 }
 
