@@ -1,0 +1,616 @@
+import { useState, useMemo, useEffect } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2 } from 'lucide-react'
+
+// Helper para obtener fecha actual en formato local
+const getLocalDateString = (date = new Date()) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+// Formatear fecha para visualización
+const formatDate = (dateStr) => {
+  if (!dateStr) return '-'
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+}
+
+// Modal para agregar/editar movimiento bancario
+const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, initialData }) => {
+  const [formData, setFormData] = useState({
+    entidad_id: '',
+    fecha: getLocalDateString(),
+    concepto: '',
+    tipo_transaccion: 'Cargo',
+    monto: '',
+    saldo_contable: '',
+    categoria: ''
+  })
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData)
+    } else {
+      setFormData(prev => ({
+        ...prev,
+        entidad_id: entidades.length > 0 ? entidades[0].id : ''
+      }))
+    }
+  }, [initialData, entidades])
+
+  if (!isOpen) return null
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSubmit({
+      ...formData,
+      monto: parseFloat(formData.monto) || 0,
+      saldo_contable: formData.saldo_contable ? parseFloat(formData.saldo_contable) : null
+    })
+  }
+
+  const handleChange = (e) => {
+    const { id, value } = e.target
+    setFormData(prev => ({ ...prev, [id]: value }))
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 overflow-y-auto">
+      <div className="glass-card w-full max-w-2xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 my-8 shadow-2xl relative border-white/10">
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-slate-500 hover:text-white transition-colors z-10"
+        >
+          <XCircle size={20} />
+        </button>
+
+        <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6 flex items-center gap-3">
+          <CheckCircle2 className="text-accent-primary" size={20} />
+          {initialData ? 'Editar Movimiento' : 'Nuevo Movimiento Bancario'}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Entidad Financiera */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Cuenta Bancaria</label>
+            <select
+              id="entidad_id"
+              value={formData.entidad_id}
+              onChange={handleChange}
+              className="glass-input w-full text-sm"
+              required
+            >
+              <option value="">Seleccionar cuenta...</option>
+              {entidades.map(e => (
+                <option key={e.id} value={e.id}>
+                  {e.entidad} - {e.tipo_cuenta} ({e.numero_cuenta})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Fecha y Tipo de Transacción */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha</label>
+              <div className="relative flex items-center">
+                <input
+                  id="fecha"
+                  type="date"
+                  value={formData.fecha}
+                  onChange={handleChange}
+                  className="glass-input w-full text-sm pr-8 cursor-pointer"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    const input = e.currentTarget.previousSibling
+                    input?.showPicker?.()
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+                >
+                  <Calendar size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo de Movimiento</label>
+              <select
+                id="tipo_transaccion"
+                value={formData.tipo_transaccion}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                required
+              >
+                <option value="Cargo">Cargo (Salida)</option>
+                <option value="Abono">Abono (Entrada)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Concepto */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Concepto / Descripción</label>
+            <input
+              id="concepto"
+              type="text"
+              value={formData.concepto}
+              onChange={handleChange}
+              className="glass-input w-full text-sm"
+              placeholder="Ej. Deposito en Efectivo, Pago de Servicios..."
+              required
+            />
+          </div>
+
+          {/* Monto y Saldo Contable */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Monto</label>
+              <input
+                id="monto"
+                type="number"
+                step="0.01"
+                value={formData.monto}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                placeholder="0.00"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Contable (opcional)</label>
+              <input
+                id="saldo_contable"
+                type="number"
+                step="0.01"
+                value={formData.saldo_contable}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                placeholder="0.00"
+              />
+            </div>
+          </div>
+
+          {/* Categoría */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Categoría (opcional)</label>
+            <input
+              id="categoria"
+              type="text"
+              value={formData.categoria}
+              onChange={handleChange}
+              className="glass-input w-full text-sm"
+              placeholder="Ej. Retiro en Efectivo, Pago de Servicios..."
+            />
+          </div>
+
+          {/* Botones */}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all text-sm"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
+            >
+              Guardar Movimiento
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+const MovimientosPage = () => {
+  const [movimientos, setMovimientos] = useState([])
+  const [entidades, setEntidades] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [selectedEntidad, setSelectedEntidad] = useState('todas')
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingMovimiento, setEditingMovimiento] = useState(null)
+
+  // Cargar movimientos y entidades desde Supabase
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          setLoading(false)
+          return
+        }
+
+        // Cargar entidades
+        const { data: entidadesData, error: entidadesError } = await supabase
+          .from('entidades_financieras')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('entidad')
+
+        if (!entidadesError && entidadesData) {
+          setEntidades(entidadesData)
+        }
+
+        // Cargar movimientos
+        const { data: movsData, error: movsError } = await supabase
+          .from('finance_transactions')
+          .select(`
+            *,
+            entidades_financieras (
+              id, entidad, tipo_cuenta, numero_cuenta, tipo_moneda
+            )
+          `)
+          .eq('user_id', user.id)
+          .order('fecha', { ascending: false })
+
+        if (movsError) {
+          console.error('[Movimientos] Error cargando:', movsError)
+        } else {
+          setMovimientos(movsData || [])
+        }
+      } catch (err) {
+        console.error('[Movimientos] Error:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
+
+  // Filtrar por búsqueda y entidad seleccionada
+  const filtered = useMemo(() => {
+    return movimientos.filter(m => {
+      const matchSearch = !search || 
+        m.concepto?.toLowerCase().includes(search.toLowerCase()) ||
+        m.categoria?.toLowerCase().includes(search.toLowerCase())
+      
+      const matchEntidad = selectedEntidad === 'todas' || m.entidad_id === selectedEntidad
+      
+      return matchSearch && matchEntidad
+    })
+  }, [movimientos, search, selectedEntidad])
+
+  // Calcular totales
+  const totales = useMemo(() => {
+    const cargos = filtered.filter(m => m.tipo_transaccion === 'Cargo').reduce((sum, m) => sum + (m.monto || 0), 0)
+    const abonos = filtered.filter(m => m.tipo_transaccion === 'Abono').reduce((sum, m) => sum + (m.monto || 0), 0)
+    return { cargos, abonos, neto: abonos - cargos }
+  }, [filtered])
+
+  // Formatear moneda según tipo de moneda de la entidad
+  const formatCurrency = (amount, moneda = 'PEN') => {
+    const symbols = { PEN: 'S/', USD: '$', EUR: '€' }
+    const symbol = symbols[moneda] || 'S/'
+    return `${symbol} ${parseFloat(amount || 0).toFixed(2)}`
+  }
+
+  // Agregar o actualizar movimiento
+  const handleSubmit = async (data) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const movData = {
+        user_id: user.id,
+        entidad_id: data.entidad_id,
+        fecha: data.fecha,
+        concepto: data.concepto,
+        tipo_transaccion: data.tipo_transaccion,
+        monto: parseFloat(data.monto) || 0,
+        saldo_contable: data.saldo_contable,
+        categoria: data.categoria || ''
+      }
+
+      let result
+      if (editingMovimiento) {
+        const { data: updated, error } = await supabase
+          .from('finance_transactions')
+          .update(movData)
+          .eq('id', editingMovimiento.id)
+          .select()
+          .single()
+
+        if (error) {
+          console.error('[Movimientos] Error actualizando:', error)
+          alert('Error al actualizar: ' + error.message)
+          return
+        }
+        result = updated
+      } else {
+        const { data: created, error } = await supabase
+          .from('finance_transactions')
+          .insert([movData])
+          .select(`
+            *,
+            entidades_financieras (
+              id, entidad, tipo_cuenta, numero_cuenta, tipo_moneda
+            )
+          `)
+          .single()
+
+        if (error) {
+          console.error('[Movimientos] Error creando:', error)
+          alert('Error al guardar: ' + error.message)
+          return
+        }
+        result = created
+      }
+
+      setMovimientos(prev => {
+        if (editingMovimiento) {
+          return prev.map(m => m.id === editingMovimiento.id ? result : m)
+        }
+        return [result, ...prev]
+      })
+      setEditingMovimiento(null)
+      setIsModalOpen(false)
+    } catch (err) {
+      console.error('[Movimientos] Error:', err)
+      alert('Error inesperado: ' + err.message)
+    }
+  }
+
+  // Eliminar movimiento
+  const handleDelete = async (id) => {
+    if (!confirm('¿Estás seguro de eliminar este movimiento?')) return
+
+    try {
+      const { error } = await supabase
+        .from('finance_transactions')
+        .delete()
+        .eq('id', id)
+
+      if (error) {
+        console.error('[Movimientos] Error eliminando:', error)
+        alert('Error al eliminar: ' + error.message)
+        return
+      }
+
+      setMovimientos(prev => prev.filter(m => m.id !== id))
+    } catch (err) {
+      console.error('[Movimientos] Error:', err)
+      alert('Error inesperado: ' + err.message)
+    }
+  }
+
+  // Editar movimiento
+  const handleEdit = (movimiento) => {
+    setEditingMovimiento(movimiento)
+    setIsModalOpen(true)
+  }
+
+  // Abrir modal para nuevo movimiento
+  const handleAdd = () => {
+    setEditingMovimiento(null)
+    setIsModalOpen(true)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500">
+      {/* Header */}
+      <header className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl lg:text-3xl font-bold flex items-center gap-3">
+            <Calendar className="text-accent-primary" size={28} />
+            Movimientos Bancarios
+          </h2>
+          <p className="text-slate-400 mt-1 text-sm lg:text-base">Registro detallado de movimientos por cuenta bancaria</p>
+        </div>
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+            <input
+              type="text"
+              placeholder="Buscar por concepto o categoría..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="glass-input w-full pl-10 text-sm"
+            />
+          </div>
+          <select
+            value={selectedEntidad}
+            onChange={(e) => setSelectedEntidad(e.target.value)}
+            className="glass-input w-full md:w-64 text-sm"
+          >
+            <option value="todas">Todas las cuentas</option>
+            {entidades.map(e => (
+              <option key={e.id} value={e.id}>
+                {e.entidad} - {e.numero_cuenta}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={handleAdd}
+            className="w-full md:w-auto flex items-center justify-center gap-2 bg-accent-primary hover:bg-accent-secondary px-4 py-3 rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95 whitespace-nowrap"
+          >
+            <Plus size={18} />
+            Nuevo Movimiento
+          </button>
+        </div>
+      </header>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
+        <div className="glass-card p-4 lg:p-6 rounded-2xl lg:rounded-3xl border-l-4 border-l-red-500">
+          <span className="text-slate-500 text-[10px] lg:text-xs font-bold uppercase tracking-wider">Total Cargos (Salidas)</span>
+          <div className="text-xl lg:text-2xl font-bold mt-1 lg:mt-2 text-red-400">
+            {formatCurrency(totales.cargos)}
+          </div>
+        </div>
+        <div className="glass-card p-4 lg:p-6 rounded-2xl lg:rounded-3xl border-l-4 border-l-emerald-500">
+          <span className="text-slate-500 text-[10px] lg:text-xs font-bold uppercase tracking-wider">Total Abonos (Entradas)</span>
+          <div className="text-xl lg:text-2xl font-bold mt-1 lg:mt-2 text-emerald-400">
+            {formatCurrency(totales.abonos)}
+          </div>
+        </div>
+        <div className={`glass-card p-4 lg:p-6 rounded-2xl lg:rounded-3xl border-l-4 ${totales.neto >= 0 ? 'border-l-accent-primary' : 'border-l-red-500'}`}>
+          <span className="text-slate-500 text-[10px] lg:text-xs font-bold uppercase tracking-wider">Neto</span>
+          <div className={`text-xl lg:text-2xl font-bold mt-1 lg:mt-2 ${totales.neto >= 0 ? 'text-accent-primary' : 'text-red-400'}`}>
+            {formatCurrency(totales.neto)}
+          </div>
+        </div>
+      </div>
+
+      {/* Table Section */}
+      <div className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8 space-y-4 lg:space-y-6">
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-white/5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <th className="pl-2 pr-1 py-3 whitespace-nowrap">Fecha</th>
+                <th className="px-2 py-3">Entidad</th>
+                <th className="px-2 py-3">Concepto</th>
+                <th className="px-2 py-3 whitespace-nowrap">Categoría</th>
+                <th className="px-2 py-3 text-center whitespace-nowrap">Tipo</th>
+                <th className="pr-1 pl-2 py-3 text-right whitespace-nowrap">Monto</th>
+                <th className="px-2 py-3 text-right whitespace-nowrap">Saldo Cont.</th>
+                <th className="pl-1 pr-2 py-3 text-right whitespace-nowrap">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {filtered.map(m => {
+                const esCargo = m.tipo_transaccion === 'Cargo'
+                const entidad = m.entidades_financieras
+                return (
+                  <tr key={m.id} className="group hover:bg-white/[0.02] transition-colors">
+                    <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
+                      {formatDate(m.fecha)}
+                    </td>
+                    <td className="px-2 py-3 whitespace-nowrap">
+                      <div className="text-xs">
+                        <p className="font-semibold text-slate-200">{entidad?.entidad || '-'}</p>
+                        <p className="text-slate-500 text-[10px] font-mono">{entidad?.numero_cuenta || ''}</p>
+                      </div>
+                    </td>
+                    <td className="px-2 py-3 text-xs text-slate-200 max-w-xs truncate">{m.concepto}</td>
+                    <td className="px-2 py-3 whitespace-nowrap">
+                      {m.categoria ? (
+                        <span className="bg-accent-primary/10 text-accent-primary border border-accent-primary/20 px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
+                          {m.categoria}
+                        </span>
+                      ) : '-'}
+                    </td>
+                    <td className="px-2 py-3 text-center whitespace-nowrap">
+                      {esCargo ? (
+                        <span className="inline-flex items-center gap-1 bg-red-500/10 text-red-400 px-2 py-1 rounded-full text-[10px] font-bold">
+                          <TrendingDown size={12} /> Cargo
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded-full text-[10px] font-bold">
+                          <TrendingUp size={12} /> Abono
+                        </span>
+                      )}
+                    </td>
+                    <td className={`pr-1 pl-2 py-3 text-right font-bold text-sm whitespace-nowrap ${esCargo ? 'text-red-400' : 'text-emerald-400'}`}>
+                      {formatCurrency(m.monto, entidad?.tipo_moneda)}
+                    </td>
+                    <td className="px-2 py-3 text-right text-xs text-slate-400 font-mono whitespace-nowrap">
+                      {m.saldo_contable ? formatCurrency(m.saldo_contable, entidad?.tipo_moneda) : '-'}
+                    </td>
+                    <td className="pl-1 pr-2 py-3 text-right whitespace-nowrap">
+                      <div className="flex justify-end gap-2 transition-opacity">
+                        <button
+                          onClick={() => handleEdit(m)}
+                          className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                        >
+                          <Edit3 size={16} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(m.id)}
+                          className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="md:hidden space-y-3">
+          {filtered.map(m => {
+            const esCargo = m.tipo_transaccion === 'Cargo'
+            const entidad = m.entidades_financieras
+            return (
+              <div key={m.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-semibold text-white text-sm">{m.concepto}</p>
+                    <p className="text-xs text-slate-400 mt-1">{formatDate(m.fecha)}</p>
+                  </div>
+                  <div className={`text-right font-bold text-sm ${esCargo ? 'text-red-400' : 'text-emerald-400'}`}>
+                    {esCargo ? '- ' : '+ '}{formatCurrency(m.monto, entidad?.tipo_moneda)}
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-400 space-y-1">
+                  <p className="flex items-center gap-1">
+                    <Wallet size={12} /> {entidad?.entidad} - {entidad?.numero_cuenta}
+                  </p>
+                  {m.categoria && <p>Categoría: {m.categoria}</p>}
+                  {m.saldo_contable && <p>Saldo Contable: {formatCurrency(m.saldo_contable, entidad?.tipo_moneda)}</p>}
+                </div>
+
+                <div className="flex justify-end gap-2">
+                  <button
+                    onClick={() => handleEdit(m)}
+                    className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                  >
+                    <Edit3 size={14} />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(m.id)}
+                    className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {filtered.length === 0 && (
+          <div className="py-20 text-center text-slate-500">
+            {search || selectedEntidad !== 'todas' 
+              ? 'No se encontraron movimientos que coincidan con los filtros.' 
+              : 'No hay movimientos registrados aún. Agrega tu primer movimiento bancario.'}
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      <MovimientoModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmit}
+        entidades={entidades}
+        initialData={editingMovimiento}
+      />
+    </div>
+  )
+}
+
+export default MovimientosPage

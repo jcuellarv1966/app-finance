@@ -8,6 +8,8 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
     { id: 'saldos', icon: PieChart, label: 'Saldos' },
     { id: 'resumen', icon: Table, label: 'Resumen de Gastos' },
     { id: 'consolidado', icon: BarChart3, label: 'Consolidado' },
+    { id: 'entidades', icon: Wallet, label: 'Entidades Financieras' },
+    { id: 'movimientos', icon: Calendar, label: 'Movimientos Bancarios' },
     { id: 'categories', icon: Tag, label: 'Categorías' },
     { id: 'recurring', icon: Calendar, label: 'Recurrentes', badge: 0 },
     { id: 'settings', icon: Settings, label: 'Ajustes' },

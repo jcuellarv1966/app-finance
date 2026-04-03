@@ -1,0 +1,561 @@
+import { useState, useMemo, useEffect } from 'react'
+import { supabase } from '../lib/supabaseClient'
+import { Plus, Search, Edit3, Trash2, Wallet, XCircle, CheckCircle2, Calendar } from 'lucide-react'
+
+// Helper para obtener fecha actual en formato local
+const getLocalDateString = (date = new Date()) => {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+// Formatear moneda
+const formatCurrency = (amount, currency = 'PEN') => {
+  if (amount === 0 || amount === null || amount === undefined) return 'S/ 0.00'
+  const symbols = { PEN: 'S/', USD: '$', EUR: '€' }
+  return new Intl.NumberFormat('es-PE', {
+    style: 'currency',
+    currency: currency || 'PEN',
+    minimumFractionDigits: 2
+  }).format(amount).replace('PEN', symbols.PEN).replace('USD', symbols.USD).replace('EUR', symbols.EUR)
+}
+
+// Modal para agregar/editar entidad financiera
+const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
+  const [formData, setFormData] = useState({
+    entidad: '',
+    tipo_cuenta: 'Ahorros',
+    numero_cuenta: '',
+    cci: '',
+    tipo_tarjeta: 'Debito',
+    monto_inicial: '',
+    tipo_moneda: 'PEN',
+    fecha_apertura: getLocalDateString()
+  })
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData(initialData)
+    } else {
+      setFormData({
+        entidad: '',
+        tipo_cuenta: 'Ahorros',
+        numero_cuenta: '',
+        cci: '',
+        tipo_tarjeta: 'Debito',
+        monto_inicial: '',
+        tipo_moneda: 'PEN',
+        fecha_apertura: getLocalDateString()
+      })
+    }
+  }, [initialData])
+
+  if (!isOpen) return null
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSubmit({ ...formData, monto_inicial: parseFloat(formData.monto_inicial) || 0 })
+  }
+
+  const handleChange = (e) => {
+    const { id, value } = e.target
+    setFormData(prev => ({ ...prev, [id]: value }))
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300 overflow-y-auto">
+      <div className="glass-card w-full max-w-2xl rounded-2xl sm:rounded-3xl p-4 sm:p-6 my-8 shadow-2xl relative border-white/10">
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 sm:top-4 sm:right-4 text-slate-500 hover:text-white transition-colors z-10"
+        >
+          <XCircle size={20} />
+        </button>
+
+        <h2 className="text-lg sm:text-xl font-bold mb-4 sm:mb-6 flex items-center gap-3">
+          <CheckCircle2 className="text-accent-primary" size={20} />
+          {initialData ? 'Editar Cuenta' : 'Nueva Cuenta Bancaria'}
+        </h2>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Entidad Financiera */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre de Entidad Financiera</label>
+            <input
+              id="entidad"
+              type="text"
+              value={formData.entidad}
+              onChange={handleChange}
+              className="glass-input w-full text-sm"
+              placeholder="Ej. BCP, Interbank, BBVA..."
+              required
+            />
+          </div>
+
+          {/* Tipo de Cuenta y Tipo de Moneda */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo de Cuenta</label>
+              <select
+                id="tipo_cuenta"
+                value={formData.tipo_cuenta}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                required
+              >
+                <option value="Ahorros">Ahorros</option>
+                <option value="Plazo Fijo">Plazo Fijo</option>
+                <option value="Cuenta Corriente">Cuenta Corriente</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo de Moneda</label>
+              <select
+                id="tipo_moneda"
+                value={formData.tipo_moneda}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                required
+              >
+                <option value="PEN">Soles</option>
+                <option value="USD">Dólares</option>
+                <option value="EUR">Euros</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Número de Cuenta y CCI */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Número de Cuenta</label>
+              <input
+                id="numero_cuenta"
+                type="text"
+                value={formData.numero_cuenta}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                placeholder="Ej. 194-1234567-0-12"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">CCI</label>
+              <input
+                id="cci"
+                type="text"
+                value={formData.cci}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                placeholder="Ej. 002-1234567890123456-78"
+              />
+            </div>
+          </div>
+
+          {/* Tipo de Tarjeta y Monto Inicial */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tarjeta</label>
+              <select
+                id="tipo_tarjeta"
+                value={formData.tipo_tarjeta}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+              >
+                <option value="Debito">Débito</option>
+                <option value="Credito">Crédito</option>
+                <option value="Ninguna">Ninguna</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Monto Inicial</label>
+              <input
+                id="monto_inicial"
+                type="number"
+                step="0.01"
+                value={formData.monto_inicial}
+                onChange={handleChange}
+                className="glass-input w-full text-sm"
+                placeholder="0.00"
+                required
+              />
+            </div>
+          </div>
+
+          {/* Fecha de Apertura */}
+          <div className="space-y-1.5">
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha de Apertura</label>
+            <div className="relative flex items-center">
+              <input
+                id="fecha_apertura"
+                type="date"
+                value={formData.fecha_apertura}
+                onChange={handleChange}
+                className="glass-input w-full text-sm pr-8 cursor-pointer"
+                required
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault()
+                  const input = e.currentTarget.previousSibling
+                  input?.showPicker?.()
+                }}
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <Calendar size={16} />
+              </button>
+            </div>
+          </div>
+
+          {/* Botones */}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl border border-white/10 text-slate-400 font-bold hover:bg-white/5 transition-all text-sm"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
+            >
+              Guardar Cuenta
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+const EntidadesPage = () => {
+  const [entidades, setEntidades] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [search, setSearch] = useState('')
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingEntidad, setEditingEntidad] = useState(null)
+
+  // Cargar entidades desde Supabase
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          setLoading(false)
+          return
+        }
+
+        const { data, error } = await supabase
+          .from('entidades_financieras')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('fecha_apertura', { ascending: false })
+
+        if (error) {
+          console.error('[Entidades] Error cargando:', error)
+        } else {
+          setEntidades(data || [])
+        }
+      } catch (err) {
+        console.error('[Entidades] Error:', err)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadData()
+  }, [])
+
+  // Filtrar por búsqueda
+  const filtered = useMemo(() => {
+    return entidades.filter(e =>
+      e.entidad?.toLowerCase().includes(search.toLowerCase()) ||
+      e.numero_cuenta?.toLowerCase().includes(search.toLowerCase()) ||
+      e.tipo_cuenta?.toLowerCase().includes(search.toLowerCase())
+    )
+  }, [entidades, search])
+
+  // Agregar o actualizar entidad
+  const handleSubmit = async (data) => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const entidadData = {
+        user_id: user.id,
+        entidad: data.entidad,
+        tipo_cuenta: data.tipo_cuenta,
+        numero_cuenta: data.numero_cuenta,
+        cci: data.cci || '',
+        tipo_tarjeta: data.tipo_tarjeta || 'Ninguna',
+        monto_inicial: parseFloat(data.monto_inicial) || 0,
+        tipo_moneda: data.tipo_moneda,
+        fecha_apertura: data.fecha_apertura
+      }
+
+      let result
+      if (editingEntidad) {
+        const { data: updated, error } = await supabase
+          .from('entidades_financieras')
+          .update(entidadData)
+          .eq('id', editingEntidad.id)
+          .select()
+          .single()
+
+        if (error) {
+          console.error('[Entidades] Error actualizando:', error)
+          alert('Error al actualizar: ' + error.message)
+          return
+        }
+        result = updated
+      } else {
+        const { data: created, error } = await supabase
+          .from('entidades_financieras')
+          .insert([entidadData])
+          .select()
+          .single()
+
+        if (error) {
+          console.error('[Entidades] Error creando:', error)
+          alert('Error al guardar: ' + error.message)
+          return
+        }
+        result = created
+      }
+
+      setEntidades(prev => {
+        if (editingEntidad) {
+          return prev.map(e => e.id === editingEntidad.id ? result : e)
+        }
+        return [result, ...prev]
+      })
+      setEditingEntidad(null)
+      setIsModalOpen(false)
+    } catch (err) {
+      console.error('[Entidades] Error:', err)
+      alert('Error inesperado: ' + err.message)
+    }
+  }
+
+  // Eliminar entidad
+  const handleDelete = async (id) => {
+    if (!confirm('¿Estás seguro de eliminar esta cuenta?')) return
+
+    try {
+      const { error } = await supabase
+        .from('entidades_financieras')
+        .delete()
+        .eq('id', id)
+
+      if (error) {
+        console.error('[Entidades] Error eliminando:', error)
+        alert('Error al eliminar: ' + error.message)
+        return
+      }
+
+      setEntidades(prev => prev.filter(e => e.id !== id))
+    } catch (err) {
+      console.error('[Entidades] Error:', err)
+      alert('Error inesperado: ' + err.message)
+    }
+  }
+
+  // Editar entidad
+  const handleEdit = (entidad) => {
+    setEditingEntidad(entidad)
+    setIsModalOpen(true)
+  }
+
+  // Abrir modal para nueva entidad
+  const handleAdd = () => {
+    setEditingEntidad(null)
+    setIsModalOpen(true)
+  }
+
+  // Formato de moneda para la entidad
+  const formatCurrencyForEntidad = (amount, currency) => {
+    const symbols = { PEN: 'S/', USD: '$', EUR: '€' }
+    const symbol = symbols[currency] || 'S/'
+    return `${symbol} ${parseFloat(amount || 0).toFixed(2)}`
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500">
+      {/* Header */}
+      <header className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-2xl lg:text-3xl font-bold flex items-center gap-3">
+            <Wallet className="text-accent-primary" size={28} />
+            Entidades Financieras
+          </h2>
+          <p className="text-slate-400 mt-1 text-sm lg:text-base">Gestión de cuentas bancarias y entidades financieras</p>
+        </div>
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={18} />
+            <input
+              type="text"
+              placeholder="Buscar por entidad, número de cuenta..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="glass-input w-full pl-10 text-sm"
+            />
+          </div>
+          <button
+            onClick={handleAdd}
+            className="w-full md:w-auto flex items-center justify-center gap-2 bg-accent-primary hover:bg-accent-secondary px-4 py-3 rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95 whitespace-nowrap"
+          >
+            <Plus size={18} />
+            Nueva Cuenta
+          </button>
+        </div>
+      </header>
+
+      {/* Summary Card */}
+      <div className="glass-card p-4 lg:p-6 rounded-2xl lg:rounded-3xl border-l-4 border-l-accent-primary">
+        <span className="text-slate-500 text-[10px] lg:text-xs font-bold uppercase tracking-wider">Total de Cuentas Registradas</span>
+        <div className="text-xl lg:text-3xl font-bold mt-1 lg:mt-2 text-white">
+          {entidades.length} cuenta{entidades.length !== 1 ? 's' : ''}
+        </div>
+      </div>
+
+      {/* Table Section */}
+      <div className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8 space-y-4 lg:space-y-6">
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-white/5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+                <th className="pl-2 pr-1 py-3 whitespace-nowrap">Entidad</th>
+                <th className="px-2 py-3 whitespace-nowrap">Tipo de Cuenta</th>
+                <th className="px-2 py-3 whitespace-nowrap">Número de Cuenta</th>
+                <th className="px-2 py-3 whitespace-nowrap">CCI</th>
+                <th className="px-2 py-3 whitespace-nowrap">Tarjeta</th>
+                <th className="px-2 py-3 whitespace-nowrap">Moneda</th>
+                <th className="pr-1 pl-2 py-3 text-right whitespace-nowrap">Monto Inicial</th>
+                <th className="px-2 py-3 whitespace-nowrap">Fecha Apertura</th>
+                <th className="pl-1 pr-2 py-3 text-right whitespace-nowrap">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {filtered.map(e => (
+                <tr key={e.id} className="group hover:bg-white/[0.02] transition-colors">
+                  <td className="pl-2 pr-1 py-3 font-semibold text-slate-100 text-xs whitespace-nowrap">{e.entidad}</td>
+                  <td className="px-2 py-3 whitespace-nowrap">
+                    <span className="bg-accent-primary/10 text-accent-primary border border-accent-primary/20 px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap">
+                      {e.tipo_cuenta}
+                    </span>
+                  </td>
+                  <td className="px-2 py-3 text-xs text-slate-300 font-mono whitespace-nowrap">{e.numero_cuenta}</td>
+                  <td className="px-2 py-3 text-xs text-slate-400 font-mono whitespace-nowrap">{e.cci || '-'}</td>
+                  <td className="px-2 py-3 whitespace-nowrap">
+                    <span className={`px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
+                      e.tipo_tarjeta === 'Credito' 
+                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                        : e.tipo_tarjeta === 'Debito'
+                          ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                          : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
+                    }`}>
+                      {e.tipo_tarjeta}
+                    </span>
+                  </td>
+                  <td className="px-2 py-3 whitespace-nowrap">
+                    <span className="text-xs text-slate-300">
+                      {e.tipo_moneda === 'PEN' ? 'Soles' : e.tipo_moneda === 'USD' ? 'Dólares' : 'Euros'}
+                    </span>
+                  </td>
+                  <td className="pr-1 pl-2 py-3 text-right font-bold text-accent-primary text-sm whitespace-nowrap">
+                    {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
+                  </td>
+                  <td className="px-2 py-3 text-xs text-slate-400 whitespace-nowrap">
+                    {new Date(e.fecha_apertura + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                  </td>
+                  <td className="pl-1 pr-2 py-3 text-right whitespace-nowrap">
+                    <div className="flex justify-end gap-2 transition-opacity">
+                      <button
+                        onClick={() => handleEdit(e)}
+                        className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                      >
+                        <Edit3 size={16} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(e.id)}
+                        className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="md:hidden space-y-3">
+          {filtered.map(e => (
+            <div key={e.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
+              <div className="flex justify-between items-start">
+                <div>
+                  <p className="font-semibold text-white text-sm">{e.entidad}</p>
+                  <p className="text-xs text-slate-400 mt-1">{e.tipo_cuenta} - {e.tipo_moneda}</p>
+                </div>
+                <div className="text-right font-bold text-accent-primary text-sm">
+                  {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
+                </div>
+              </div>
+
+              <div className="text-xs text-slate-400 space-y-1">
+                <p>Cuenta: {e.numero_cuenta}</p>
+                {e.cci && <p>CCI: {e.cci}</p>}
+                <p>Tarjeta: {e.tipo_tarjeta}</p>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => handleEdit(e)}
+                  className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
+                >
+                  <Edit3 size={14} />
+                </button>
+                <button
+                  onClick={() => handleDelete(e.id)}
+                  className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {filtered.length === 0 && (
+          <div className="py-20 text-center text-slate-500">
+            {search ? 'No se encontraron cuentas que coincidan con la búsqueda.' : 'No hay cuentas registradas aún. Agrega tu primera cuenta bancaria.'}
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      <EntidadModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onSubmit={handleSubmit}
+        initialData={editingEntidad}
+      />
+    </div>
+  )
+}
+
+export default EntidadesPage

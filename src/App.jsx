@@ -13,6 +13,8 @@ import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
 import LoginPage from './components/LoginPage'
+import EntidadesPage from './components/EntidadesPage'
+import MovimientosPage from './components/MovimientosPage'
 import { Plus, LogOut, Calendar, Menu, Wallet } from 'lucide-react'
 
 const STORAGE_KEY = 'finance_app_react_data'
@@ -771,6 +773,10 @@ function App() {
           />
         ) : view === 'consolidado' ? (
           <ConsolidadoPage />
+        ) : view === 'entidades' ? (
+          <EntidadesPage />
+        ) : view === 'movimientos' ? (
+          <MovimientosPage />
         ) : view === 'recurring' ? (
           <RecurringPage
             transactions={state.transactions}

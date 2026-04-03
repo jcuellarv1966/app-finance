@@ -263,7 +263,17 @@
       "Bash('/users/jorgeeduardocuellarvelasquez/library/cloudstorage/onedrive-personal/_wks_cuellarvjorgeeduardo_esenciales/_contabilidadpersonal/registroingresosegresos_2026.xls', *)",
       "Bash(.head)",
       "Read(//Users/jorgeeduardocuellarvelasquez/Downloads/**)",
-      "Bash(file *)"
+      "Bash(file *)",
+      "Bash(filepath *)",
+      "Bash(wb_xlrd *)",
+      "Bash(filepath)",
+      "Bash(sheet *)",
+      "Bash(\"bcp_ctaahorros_mn\")",
+      "Bash(sheet.nrows)",
+      "Bash(row *)",
+      "Bash(row_idx)",
+      "Bash(subprocess.check_call)",
+      "Bash(pyeof)"
     ]
   },
   "$version": 3
