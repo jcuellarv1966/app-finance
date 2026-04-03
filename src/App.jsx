@@ -8,6 +8,7 @@ import IncomePage from './components/IncomePage'
 import ExpensePage from './components/ExpensePage'
 import SaldosPage from './components/SaldosPage'
 import ResumenPage from './components/ResumenPage'
+import ConsolidadoPage from './components/ConsolidadoPage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
@@ -64,7 +65,7 @@ function App() {
       const year = latestDate.getFullYear();
       const month = String(latestDate.getMonth() + 1).padStart(2, '0');
       const lastDay = new Date(year, latestDate.getMonth() + 1, 0).getDate();
-      
+
       setDateFilter({
         startDate: `${year}-${month}-01`,
         endDate: `${year}-${month}-${String(lastDay).padStart(2, '0')}`
@@ -491,7 +492,7 @@ function App() {
         </header>
       )}
 
-      <main className="flex-1 p-4 lg:p-10 space-y-6 lg:space-y-8 overflow-y-auto" style={{ paddingTop: isMobile ? '84px' : undefined }}>
+      <main className="flex-1 p-4 lg:p-10 lg:pl-8 space-y-6 lg:space-y-8 overflow-y-auto" style={{ paddingTop: isMobile ? '84px' : undefined }}>
 
         {view === 'dashboard' ? (
           <>
@@ -700,6 +701,8 @@ function App() {
             transactions={state.transactions}
             categories={state.categories}
           />
+        ) : view === 'consolidado' ? (
+          <ConsolidadoPage />
         ) : view === 'recurring' ? (
           <RecurringPage
             transactions={state.transactions}

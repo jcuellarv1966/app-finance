@@ -262,7 +262,8 @@
       "Bash(df *)",
       "Bash('/users/jorgeeduardocuellarvelasquez/library/cloudstorage/onedrive-personal/_wks_cuellarvjorgeeduardo_esenciales/_contabilidadpersonal/registroingresosegresos_2026.xls', *)",
       "Bash(.head)",
-      "Read(//Users/jorgeeduardocuellarvelasquez/Downloads/**)"
+      "Read(//Users/jorgeeduardocuellarvelasquez/Downloads/**)",
+      "Bash(file *)"
     ]
   },
   "$version": 3
