@@ -7,6 +7,7 @@ import TransactionModal from './components/TransactionModal'
 import IncomePage from './components/IncomePage'
 import ExpensePage from './components/ExpensePage'
 import SaldosPage from './components/SaldosPage'
+import ResumenPage from './components/ResumenPage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
 import CategoriesPage from './components/CategoriesPage'
@@ -675,6 +676,11 @@ function App() {
           <SaldosPage
             user={user}
             transactions={state.transactions}
+          />
+        ) : view === 'resumen' ? (
+          <ResumenPage
+            transactions={state.transactions}
+            categories={state.categories}
           />
         ) : view === 'recurring' ? (
           <RecurringPage

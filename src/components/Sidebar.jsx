@@ -1,4 +1,4 @@
-import { LayoutDashboard, ArrowUpCircle, ArrowDownCircle, Calendar, Settings, Wallet, LogOut, User, Tag, PieChart, X, Menu } from 'lucide-react'
+import { LayoutDashboard, ArrowUpCircle, ArrowDownCircle, Calendar, Settings, Wallet, LogOut, User, Tag, PieChart, X, Menu, Table } from 'lucide-react'
 
 const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobile }) => {
   const navItems = [
@@ -6,6 +6,7 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
     { id: 'income', icon: ArrowUpCircle, label: 'Ingresos' },
     { id: 'expense', icon: ArrowDownCircle, label: 'Gastos' },
     { id: 'saldos', icon: PieChart, label: 'Saldos' },
+    { id: 'resumen', icon: Table, label: 'Resumen' },
     { id: 'categories', icon: Tag, label: 'Categorías' },
     { id: 'recurring', icon: Calendar, label: 'Recurrentes', badge: 0 },
     { id: 'settings', icon: Settings, label: 'Ajustes' },
@@ -67,8 +68,8 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
                     <button
                       onClick={() => handleNavClick(item.id)}
                       className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                          ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                        ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-white'
                         }`}
                     >
                       <item.icon size={20} />
@@ -130,8 +131,8 @@ const Sidebar = ({ currentView, setView, onLogout, user, isOpen, onClose, isMobi
               <button
                 onClick={() => setView(item.id)}
                 className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                    ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
                   }`}
               >
                 <item.icon size={20} />

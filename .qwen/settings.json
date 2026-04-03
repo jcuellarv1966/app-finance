@@ -249,7 +249,16 @@
       "Bash(col_c_str *)",
       "Bash(col_c,)",
       "Bash(count_b *)",
-      "Bash(count_c *)"
+      "Bash(count_c *)",
+      "Bash(conc_str *)",
+      "Bash(conc)",
+      "Bash(first_dash *)",
+      "Bash('-')",
+      "Bash(categoria *)",
+      "Bash(traceback.print_exc)",
+      "Bash(python_script)",
+      "Bash(df_dates *)",
+      "Bash(split *)"
     ]
   },
   "$version": 3
