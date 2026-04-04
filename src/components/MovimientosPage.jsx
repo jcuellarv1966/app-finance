@@ -306,7 +306,7 @@ const MovimientosPage = () => {
     return `${symbol} ${parseFloat(amount || 0).toFixed(2)}`
   }
 
-  // Agregar o actualizar movimiento
+  // Agregar o actualizar movimiento (con doble asiento contable para Cargos)
   const handleSubmit = async (data) => {
     try {
       const { data: { user } } = await supabase.auth.getUser()
@@ -325,6 +325,7 @@ const MovimientosPage = () => {
 
       let result
       if (editingMovimiento) {
+        // ── EDICIÓN: actualizar en finance_transactions ──
         const { data: updated, error } = await supabase
           .from('finance_transactions')
           .update(movData)
@@ -338,7 +339,20 @@ const MovimientosPage = () => {
           return
         }
         result = updated
+
+        // Borrar asientos contables anteriores vinculados a este movimiento
+        const linkNoteOld = `banco:${editingMovimiento.id}`
+        const { error: delErr } = await supabase
+          .from('transactions')
+          .delete()
+          .eq('user_id', user.id)
+          .eq('notes', linkNoteOld)
+
+        if (delErr) console.warn('[Movimientos] Aviso al borrar asientos anteriores:', delErr.message)
+        else console.log('[Movimientos] Asientos anteriores eliminados para movimiento:', editingMovimiento.id)
+
       } else {
+        // ── CREACIÓN: insertar en finance_transactions ──
         const { data: created, error } = await supabase
           .from('finance_transactions')
           .insert([movData])
@@ -358,6 +372,50 @@ const MovimientosPage = () => {
         result = created
       }
 
+      // ── DOBLE ASIENTO CONTABLE para movimientos de tipo Cargo (gasto) ──
+      if (data.tipo_transaccion === 'Cargo') {
+        const financeId = result.id
+        const linkNote = `banco:${financeId}`
+        const monto = parseFloat(data.monto) || 0
+        const categoriaGasto = data.categoria || 'Otros'
+
+        // Asiento 1: Gasto real con la categoría seleccionada (monto positivo)
+        // Asiento 2: Compensación de retiro bancario (monto negativo) para no duplicar flujo de caja
+        const dobleAsiento = [
+          {
+            user_id: user.id,
+            name: data.concepto,
+            amount: monto,
+            type: 'expense',
+            category: categoriaGasto,
+            date: data.fecha,
+            frequency: 'one-time',
+            notes: linkNote
+          },
+          {
+            user_id: user.id,
+            name: data.concepto,
+            amount: -monto,
+            type: 'expense',
+            category: 'Retiros Bancarios',
+            date: data.fecha,
+            frequency: 'one-time',
+            notes: linkNote
+          }
+        ]
+
+        const { error: insertTxErr } = await supabase
+          .from('transactions')
+          .insert(dobleAsiento)
+
+        if (insertTxErr) {
+          console.warn('[Movimientos] ⚠️ Aviso al crear doble asiento en transactions:', insertTxErr.message)
+        } else {
+          console.log(`[Movimientos] ✅ Doble asiento creado | banco:${financeId} | categoría: ${categoriaGasto} | monto: +${monto} / -${monto}`)
+        }
+      }
+
+      // Actualizar estado local
       setMovimientos(prev => {
         if (editingMovimiento) {
           return prev.map(m => m.id === editingMovimiento.id ? result : m)
@@ -372,11 +430,29 @@ const MovimientosPage = () => {
     }
   }
 
-  // Eliminar movimiento
+  // Eliminar movimiento y sus asientos contables vinculados
   const handleDelete = async (id) => {
-    if (!confirm('¿Estás seguro de eliminar este movimiento?')) return
+    if (!confirm('¿Estás seguro de eliminar este movimiento? Se eliminarán también los asientos contables vinculados.')) return
 
     try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      // Primero: borrar asientos contables vinculados en tabla transactions
+      const linkNote = `banco:${id}`
+      const { error: delTxErr } = await supabase
+        .from('transactions')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('notes', linkNote)
+
+      if (delTxErr) {
+        console.warn('[Movimientos] Aviso al borrar asientos contables:', delTxErr.message)
+      } else {
+        console.log('[Movimientos] ✅ Asientos contables eliminados para movimiento:', id)
+      }
+
+      // Segundo: borrar el movimiento bancario
       const { error } = await supabase
         .from('finance_transactions')
         .delete()
