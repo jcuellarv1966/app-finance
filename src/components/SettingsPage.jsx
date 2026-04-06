@@ -1,10 +1,14 @@
 import { useState } from 'react'
-import { Settings, Moon, Sun, Download, Upload, Trash2, Plus, X, ShieldAlert } from 'lucide-react'
+import { Settings, Moon, Sun, Download, Upload, Trash2, Plus, X, ShieldAlert, FileText, Loader2 } from 'lucide-react'
+import Papa from 'papaparse'
+import { supabase } from '../lib/supabaseClient'
 
 const SettingsPage = ({ state, setState, darkMode, setDarkMode }) => {
   const [activeTab, setActiveTab] = useState('categories')
   const [newCat, setNewCat] = useState('')
   const [showConfirmReset, setShowConfirmReset] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
+  const [importProgress, setImportProgress] = useState('')
 
   // Category Handlers
   const addCategory = (type) => {
@@ -56,6 +60,83 @@ const SettingsPage = ({ state, setState, darkMode, setDarkMode }) => {
       }
     }
     reader.readAsText(file)
+  }
+
+  const handleCSVImport = (e) => {
+    const file = e.target.files[0]
+    if (!file) return
+
+    setIsImporting(true)
+    setImportProgress('Leyendo archivo...')
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: async (results) => {
+        try {
+          const data = results.data
+          if (data.length === 0) {
+            throw new Error('El archivo CSV está vacío')
+          }
+
+          setImportProgress(`Procesando ${data.length} registros...`)
+
+          // Sanitize and format data for Supabase
+          const formattedData = data.map(row => ({
+            id: row.id || undefined,
+            user_id: user.id, // Ensure it belongs to the current user
+            name: row.name,
+            amount: parseFloat(row.amount),
+            type: row.type,
+            category: row.category,
+            date: row.date,
+            frequency: row.frequency || 'one-time',
+            notes: row.notes || '',
+            created_at: row.created_at || new Date().toISOString(),
+            updated_at: row.updated_at || new Date().toISOString()
+          }))
+
+          // Perform upsert to avoid duplicate key errors (23505)
+          const { error } = await supabase
+            .from('transactions')
+            .upsert(formattedData, { 
+              onConflict: 'id',
+              ignoreDuplicates: false // We want to update if it exists
+            })
+
+          if (error) throw error
+
+          setImportProgress('Sincronizando estado local...')
+          
+          // Trigger a reload of data in the parent app by updating state or just informing
+          // In this app, state.transactions comes from the parent. 
+          // After a bulk upsert, the best way is to fetch again or update local state.
+          // Since we have the formattedData, we can update local state to reflect changes immediately.
+          setState(prev => {
+            const existingIds = new Set(formattedData.map(d => d.id))
+            const filteredOld = prev.transactions.filter(t => !existingIds.has(t.id))
+            return {
+              ...prev,
+              transactions: [...filteredOld, ...formattedData].sort((a, b) => new Date(b.date) - new Date(a.date))
+            }
+          })
+
+          alert(`¡Éxito! Se han importado/actualizado ${formattedData.length} registros.`)
+        } catch (err) {
+          console.error('CSV Import Error:', err)
+          alert('Error al importar CSV: ' + (err.message || 'Error desconocido'))
+        } finally {
+          setIsImporting(false)
+          setImportProgress('')
+          e.target.value = '' // Reset input
+        }
+      },
+      error: (error) => {
+        console.error('PapaParse Error:', error)
+        alert('Error al procesar el archivo CSV')
+        setIsImporting(false)
+      }
+    })
   }
 
   const resetAllData = () => {
@@ -166,7 +247,21 @@ const SettingsPage = ({ state, setState, darkMode, setDarkMode }) => {
                     Restaurar Backup
                     <input type="file" accept=".json" onChange={importData} className="hidden" />
                   </label>
+
+                  <label className={`flex items-center gap-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/20 px-6 py-3 rounded-xl font-bold transition-all cursor-pointer ${isImporting ? 'opacity-50 pointer-events-none' : ''}`}>
+                    {isImporting ? <Loader2 className="animate-spin" size={18} /> : <FileText size={18} />}
+                    {isImporting ? 'Importando...' : 'Importar CSV'}
+                    <input type="file" accept=".csv" onChange={handleCSVImport} className="hidden" disabled={isImporting} />
+                  </label>
                 </div>
+                {isImporting && (
+                  <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/20 rounded-2xl animate-pulse">
+                    <p className="text-sm text-blue-400 font-medium flex items-center gap-2">
+                       <Loader2 className="animate-spin" size={14} />
+                       {importProgress}
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="glass-card p-8 rounded-3xl border-l-4 border-l-red-500/50 space-y-4">

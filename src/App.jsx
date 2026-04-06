@@ -253,6 +253,12 @@ function App() {
 
     console.log('[Data] Loading data for user:', user.id)
 
+    // Add timeout to prevent infinite loading
+    const timeout = setTimeout(() => {
+      console.error('[Data] Loading timeout - falling back to defaults')
+      setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
+    }, 10000) // 10 second timeout
+
     try {
       // ── CATEGORÍAS ─────────────────────────────────────────────────────
       console.log('[Data] Loading categories...')
@@ -333,6 +339,11 @@ function App() {
       }
     } catch (err) {
       console.error('[Data] Unexpected error loading data:', err)
+      // Fallback a defaults si hay error
+      setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
+    } finally {
+      clearTimeout(timeout)
+      console.log('[Data] Loading complete')
     }
   }
 
