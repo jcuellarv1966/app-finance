@@ -223,6 +223,7 @@ const ConsolidadoPage = () => {
         }
 
         // Cargar transacciones
+        console.log('[Consolidado] Cargando transacciones para user:', user.id)
         const { data: txData, error: txError } = await supabase
           .from('transactions')
           .select('*')
@@ -231,7 +232,14 @@ const ConsolidadoPage = () => {
 
         if (txError) {
           console.error('[Consolidado] Error cargando transacciones:', txError)
+          console.error('[Consolidado] Error details:', {
+            message: txError.message,
+            code: txError.code,
+            details: txError.details,
+            hint: txError.hint
+          })
         } else {
+          console.log('[Consolidado] Transacciones cargadas:', txData?.length || 0)
           setTransactions(txData || [])
         }
 
@@ -262,10 +270,7 @@ const ConsolidadoPage = () => {
   const categoriasEnTransacciones = useMemo(() => {
     const cats = new Set()
     transactions.forEach(t => cats.add(`${t.type}|${t.category}`))
-    const sorted = Array.from(cats).sort()
-    console.log('[ConsolidadoDebug] Todas las categorías en transacciones:')
-    sorted.forEach(c => console.log(`  ${c}`))
-    return sorted
+    return Array.from(cats).sort()
   }, [transactions])
 
   // Generar lista de meses que tienen transacciones
@@ -643,7 +648,6 @@ const ConsolidadoPage = () => {
 
     return anosDisponibles.slice(0, 4).map(ano => {
       const data = calcularTotalesAno(ano, meses, flujoTodos)
-      console.log(`[Tarjetas][useMemo] Ano: ${ano}, fcAno: ${data.fcAno}, flujoTodos[${meses.length - 1}]: ${flujoTodos[meses.length - 1]}`)
       return { ano, ...data }
     })
   }, [anosDisponibles, meses, transactions])
@@ -653,7 +657,6 @@ const ConsolidadoPage = () => {
     if (!meses.length) return 0
     const flujoTodos = calcularValoresFila({ calcular: 'flujo' })
     const val = flujoTodos[meses.length - 1] || 0
-    console.log(`[Tarjetas][useMemo] Total General flujoCaja: ${val}, meses: ${meses.length}`)
     return val
   }, [meses, transactions])
 
@@ -724,7 +727,6 @@ const ConsolidadoPage = () => {
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         {datosTarjetas.map(({ ano, ingAno, egAno, fcAno }) => {
-          console.log(`[Card Render] Ano: ${ano}, fcAno: ${fcAno}, typeof: ${typeof fcAno}`)
           return (
             <div
               key={ano}

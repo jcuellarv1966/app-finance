@@ -318,7 +318,26 @@
       "Bash(unix *)",
       "Bash(writer.writerow)",
       "Bash(glob *)",
-      "Bash(mkdir *)"
+      "Bash(mkdir *)",
+      "Bash(excel_path *)",
+      "Bash(sheet.ncols)",
+      "Bash(row_num *)",
+      "Bash(vals *)",
+      "Bash(v *)",
+      "Bash(vals.append)",
+      "Bash(valid_rows *)",
+      "Bash(last_date *)",
+      "Bash(fecha_raw *)",
+      "Bash(date_str *)",
+      "Bash(actual_date *)",
+      "Bash(valid_rows.append)",
+      "Bash(concepto_escaped *)",
+      "Bash(output *)",
+      "Bash(valid_count *)",
+      "Bash(zero_count *)",
+      "Bash(empty_count *)",
+      "Bash(last_date_before *)",
+      "Bash(date_info *)"
     ]
   },
   "$version": 3

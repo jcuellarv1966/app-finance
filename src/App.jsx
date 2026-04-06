@@ -144,85 +144,58 @@ function App() {
 
   // Check active session on mount
   useEffect(() => {
-    const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
+    let isMounted = true
+
+    // Solo usar onAuthStateChange, no getSession manualmente
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log('[Auth] State change event:', event)
       const currentUser = session?.user ?? null
-      setUser(currentUser)
 
-      // Extract user full_name from auth metadata or profiles table
-      if (currentUser) {
-        let fullName = currentUser.user_metadata?.full_name ||
-          currentUser.user_metadata?.name
+      if (isMounted) {
+        setUser(currentUser)
 
-        // If not in metadata, try profiles table
-        if (!fullName) {
-          try {
-            const { data: profile, error } = await supabase
-              .from('profiles')
-              .select('full_name')
-              .eq('id', currentUser.id)
-              .maybeSingle()
+        // Extract user full_name from auth metadata or profiles table
+        if (currentUser) {
+          let fullName = currentUser.user_metadata?.full_name ||
+            currentUser.user_metadata?.name
 
-            if (!error && profile?.full_name) {
-              fullName = profile.full_name
+          // If not in metadata, try profiles table
+          if (!fullName) {
+            try {
+              const { data: profile, error } = await supabase
+                .from('profiles')
+                .select('full_name')
+                .eq('id', currentUser.id)
+                .maybeSingle()
+
+              if (!error && profile?.full_name) {
+                fullName = profile.full_name
+              }
+            } catch (err) {
+              console.warn('[Auth] Could not fetch profile:', err)
             }
-          } catch (err) {
-            console.warn('[Auth] Could not fetch profile:', err)
           }
-        }
 
-        // Fallback to email username
-        if (!fullName) {
-          fullName = currentUser.email?.split('@')[0]
-        }
-
-        setUserProfile({ full_name: fullName, email: currentUser.email })
-        console.log('[Auth] User loaded, full_name:', fullName)
-      }
-
-      setLoading(false)
-    }
-    getSession()
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      const currentUser = session?.user ?? null
-      setUser(currentUser)
-
-      // Extract user full_name from auth metadata or profiles table
-      if (currentUser) {
-        let fullName = currentUser.user_metadata?.full_name ||
-          currentUser.user_metadata?.name
-
-        // If not in metadata, try profiles table
-        if (!fullName) {
-          try {
-            const { data: profile, error } = await supabase
-              .from('profiles')
-              .select('full_name')
-              .eq('id', currentUser.id)
-              .maybeSingle()
-
-            if (!error && profile?.full_name) {
-              fullName = profile.full_name
-            }
-          } catch (err) {
-            console.warn('[Auth] Could not fetch profile:', err)
+          // Fallback to email username
+          if (!fullName) {
+            fullName = currentUser.email?.split('@')[0]
           }
+
+          setUserProfile({ full_name: fullName, email: currentUser.email })
+          console.log('[Auth] User loaded, full_name:', fullName)
+        } else {
+          setUserProfile(null)
+          console.log('[Auth] No user')
         }
 
-        // Fallback to email username
-        if (!fullName) {
-          fullName = currentUser.email?.split('@')[0]
-        }
-
-        setUserProfile({ full_name: fullName, email: currentUser.email })
-        console.log('[Auth] User loaded, full_name:', fullName)
-      } else {
-        setUserProfile(null)
+        setLoading(false)
       }
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
+    }
   }, [])
 
   // Load transactions and categories when user changes
@@ -248,28 +221,34 @@ function App() {
   const loadData = async () => {
     if (!user) {
       console.warn('[Data] No user to load data for')
+      setLoading(false)
       return
     }
 
     console.log('[Data] Loading data for user:', user.id)
 
-    // Add timeout to prevent infinite loading
-    const timeout = setTimeout(() => {
-      console.error('[Data] Loading timeout - falling back to defaults')
-      setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
-    }, 10000) // 10 second timeout
-
     try {
       // ── CATEGORÍAS ─────────────────────────────────────────────────────
       console.log('[Data] Loading categories...')
-      const { data: categoriesData, error: categoriesError } = await supabase
+
+      const categoriesPromise = supabase
         .from('categories')
         .select('*')
         .eq('user_id', user.id)
 
+      const { data: categoriesData, error: categoriesError } = await categoriesPromise
+
+      console.log('[Data] Categories query completed')
+
       if (categoriesError) {
         console.error('[Data] Categories error:', categoriesError)
-        // Fallback a defaults si hay error
+        console.error('[Data] Categories error details:', {
+          message: categoriesError.message,
+          code: categoriesError.code,
+          details: categoriesError.details,
+          hint: categoriesError.hint,
+          status: categoriesError.status
+        })
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       } else {
         console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
@@ -308,7 +287,6 @@ function App() {
         }
 
         // SIEMPRE combinar DB + DEFAULT para que el modal muestre la lista completa
-        // Esto garantiza que cualquier usuario vea las 46 categorías de gastos + las de ingreso
         const mergedExpense = [
           ...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])
         ].sort((a, b) => a.localeCompare(b, 'es'))
@@ -323,14 +301,26 @@ function App() {
 
       // ── TRANSACCIONES ──────────────────────────────────────────────────
       console.log('[Data] Loading transactions...')
-      const { data: transactionsData, error: transactionsError } = await supabase
+
+      const transactionsPromise = supabase
         .from('transactions')
         .select('*')
         .eq('user_id', user.id)
         .order('date', { ascending: false })
 
+      const { data: transactionsData, error: transactionsError } = await transactionsPromise
+
+      console.log('[Data] Transactions query completed')
+
       if (transactionsError) {
         console.error('[Data] Transactions error:', transactionsError)
+        console.error('[Data] Transactions error details:', {
+          message: transactionsError.message,
+          code: transactionsError.code,
+          details: transactionsError.details,
+          hint: transactionsError.hint,
+          status: transactionsError.status
+        })
       } else {
         console.log('[Data] Transactions loaded:', transactionsData?.length || 0)
         if (transactionsData) {
@@ -339,11 +329,12 @@ function App() {
       }
     } catch (err) {
       console.error('[Data] Unexpected error loading data:', err)
-      // Fallback a defaults si hay error
+      console.error('[Data] Error stack:', err.stack)
       setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
     } finally {
-      clearTimeout(timeout)
-      console.log('[Data] Loading complete')
+      // Asegurar que loading se establezca en false después de cargar
+      setLoading(false)
+      console.log('[Data] Data loading complete, loading set to false')
     }
   }
 
