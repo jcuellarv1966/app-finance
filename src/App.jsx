@@ -227,114 +227,92 @@ function App() {
 
     console.log('[Data] Loading data for user:', user.id)
 
+    // Helper para crear queries con timeout
+    const withTimeout = (promise, timeoutMs, label) => {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs)
+        )
+      ])
+    }
+
     try {
       // ── CATEGORÍAS ─────────────────────────────────────────────────────
       console.log('[Data] Loading categories...')
 
-      const categoriesPromise = supabase
-        .from('categories')
-        .select('*')
-        .eq('user_id', user.id)
-
-      const { data: categoriesData, error: categoriesError } = await categoriesPromise
-
-      console.log('[Data] Categories query completed')
-
-      if (categoriesError) {
-        console.error('[Data] Categories error:', categoriesError)
-        console.error('[Data] Categories error details:', {
-          message: categoriesError.message,
-          code: categoriesError.code,
-          details: categoriesError.details,
-          hint: categoriesError.hint,
-          status: categoriesError.status
-        })
-        setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
-      } else {
-        console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
-
-        const dbExpenseNames = (categoriesData || [])
-          .filter(c => c.type === 'expense')
-          .map(c => c.name)
-        const dbIncomeNames = (categoriesData || [])
-          .filter(c => c.type === 'income')
-          .map(c => c.name)
-
-        // AUTO-SYNC: Detectar categorías faltantes para este usuario
-        const missingExpense = DEFAULT_CATEGORIES.expense.filter(
-          name => !dbExpenseNames.includes(name)
-        )
-        const missingIncome = DEFAULT_CATEGORIES.income.filter(
-          name => !dbIncomeNames.includes(name)
+      try {
+        const { data: categoriesData, error: categoriesError } = await withTimeout(
+          supabase.from('categories').select('*').eq('user_id', user.id),
+          10000,
+          'Categories query'
         )
 
-        // Insertar categorías faltantes en segundo plano (no bloquea UI)
-        if (missingExpense.length > 0 || missingIncome.length > 0) {
-          console.log('[Data] Auto-insertando categorías faltantes:', {
-            expense: missingExpense.length, income: missingIncome.length
-          })
-          const toInsert = [
-            ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
-            ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
-          ]
-          supabase
-            .from('categories')
-            .upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
-            .then(({ error: insertErr }) => {
-              if (insertErr) console.warn('[Data] Auto-insert warning:', insertErr.message)
-              else console.log('[Data] Auto-insertadas', toInsert.length, 'categorías')
-            })
+        console.log('[Data] Categories query completed')
+
+        if (categoriesError) {
+          console.error('[Data] Categories error:', categoriesError.message)
+          setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
+        } else {
+          console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
+
+          const dbExpenseNames = (categoriesData || []).filter(c => c.type === 'expense').map(c => c.name)
+          const dbIncomeNames = (categoriesData || []).filter(c => c.type === 'income').map(c => c.name)
+
+          // AUTO-SYNC: Detectar categorías faltantes
+          const missingExpense = DEFAULT_CATEGORIES.expense.filter(name => !dbExpenseNames.includes(name))
+          const missingIncome = DEFAULT_CATEGORIES.income.filter(name => !dbIncomeNames.includes(name))
+
+          if (missingExpense.length > 0 || missingIncome.length > 0) {
+            console.log('[Data] Auto-sync:', missingExpense.length, 'expense,', missingIncome.length, 'income categories')
+            const toInsert = [
+              ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
+              ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
+            ]
+            supabase.from('categories').upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
+              .then(({ error }) => { if (error) console.warn('[Data] Auto-insert warning:', error.message) })
+          }
+
+          const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
+          const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
+
+          console.log('[Data] Final categories - expense:', mergedExpense.length, '| income:', mergedIncome.length)
+          setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
         }
-
-        // SIEMPRE combinar DB + DEFAULT para que el modal muestre la lista completa
-        const mergedExpense = [
-          ...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])
-        ].sort((a, b) => a.localeCompare(b, 'es'))
-
-        const mergedIncome = [
-          ...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])
-        ]
-
-        console.log('[Data] Categorías finales - gasto:', mergedExpense.length, '| ingreso:', mergedIncome.length)
-        setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
+      } catch (timeoutErr) {
+        console.error('[Data] Categories query failed:', timeoutErr.message)
+        setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       }
 
       // ── TRANSACCIONES ──────────────────────────────────────────────────
       console.log('[Data] Loading transactions...')
 
-      const transactionsPromise = supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('date', { ascending: false })
+      try {
+        const { data: transactionsData, error: transactionsError } = await withTimeout(
+          supabase.from('transactions').select('*').eq('user_id', user.id).order('date', { ascending: false }),
+          15000,
+          'Transactions query'
+        )
 
-      const { data: transactionsData, error: transactionsError } = await transactionsPromise
+        console.log('[Data] Transactions query completed')
 
-      console.log('[Data] Transactions query completed')
-
-      if (transactionsError) {
-        console.error('[Data] Transactions error:', transactionsError)
-        console.error('[Data] Transactions error details:', {
-          message: transactionsError.message,
-          code: transactionsError.code,
-          details: transactionsError.details,
-          hint: transactionsError.hint,
-          status: transactionsError.status
-        })
-      } else {
-        console.log('[Data] Transactions loaded:', transactionsData?.length || 0)
-        if (transactionsData) {
-          setState(prev => ({ ...prev, transactions: transactionsData }))
+        if (transactionsError) {
+          console.error('[Data] Transactions error:', transactionsError.message)
+        } else {
+          console.log('[Data] Transactions loaded:', transactionsData?.length || 0)
+          if (transactionsData) {
+            setState(prev => ({ ...prev, transactions: transactionsData }))
+          }
         }
+      } catch (timeoutErr) {
+        console.error('[Data] Transactions query failed:', timeoutErr.message)
       }
     } catch (err) {
-      console.error('[Data] Unexpected error loading data:', err)
-      console.error('[Data] Error stack:', err.stack)
+      console.error('[Data] Unexpected error:', err)
       setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
     } finally {
-      // Asegurar que loading se establezca en false después de cargar
       setLoading(false)
-      console.log('[Data] Data loading complete, loading set to false')
+      console.log('[Data] Data loading complete')
     }
   }
 

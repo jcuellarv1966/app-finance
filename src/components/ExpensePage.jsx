@@ -18,11 +18,9 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
     return null // Will be set automatically when transactions load
   })
 
-  // Auto-set date filters to last month with data when transactions change and no filters exist
+  // Auto-set date filters to last month with expense data when transactions load
   useEffect(() => {
-    // Only auto-set if both are null (not saved in localStorage) or empty strings
-    const hasNoFilters = !headerStartDate || headerStartDate === ''
-    if (transactions.length > 0 && hasNoFilters) {
+    if (transactions.length > 0) {
       const expenseTx = transactions.filter(t => t.type === 'expense')
       if (expenseTx.length > 0) {
         // Find the last month with expense data
@@ -31,15 +29,15 @@ const ExpensePage = ({ transactions, onDelete, onEdit, onAdd }) => {
         const year = latestDate.getFullYear()
         const month = latestDate.getMonth()
 
-        const firstDayOfMonth = new Date(year, month, 1)
-        const lastDayOfMonth = new Date(year, month + 1, 0)
-
         const startDate = `${year}-${String(month + 1).padStart(2, '0')}-01`
+        const lastDayOfMonth = new Date(year, month + 1, 0)
         const endDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(lastDayOfMonth.getDate()).padStart(2, '0')}`
 
-        console.log('[ExpensePage] Auto-setting filters to last month:', startDate, 'to', endDate)
+        console.log('[ExpensePage] Auto-setting filters to last month with data:', startDate, 'to', endDate)
         setHeaderStartDate(startDate)
         setHeaderEndDate(endDate)
+        localStorage.setItem('expense_header_start_date', startDate)
+        localStorage.setItem('expense_header_end_date', endDate)
       }
     }
   }, [transactions])

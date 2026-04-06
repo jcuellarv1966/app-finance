@@ -318,6 +318,15 @@ const ConsolidadoPage = () => {
     return Array.from(anos).sort((a, b) => b - a)
   }, [meses])
 
+  // Auto-seleccionar el último año con datos cuando se carguen las transacciones
+  useEffect(() => {
+    if (transactions.length > 0 && anosDisponibles.length > 0) {
+      const latestYear = anosDisponibles[0] // Ya están ordenados descendente
+      console.log('[Consolidado] Auto-seleccionando último año con datos:', latestYear)
+      setSelectedYear(String(latestYear))
+    }
+  }, [transactions, anosDisponibles])
+
   // Calcular valores mensuales para una fila del consolidado
   const calcularValoresFila = (filaConfig) => {
     if (!meses.length) return []
