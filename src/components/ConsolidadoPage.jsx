@@ -273,14 +273,7 @@ const ConsolidadoPage = () => {
     loadData()
   }, [])
 
-  // Debug: mostrar categorías únicas en transacciones
-  const categoriasEnTransacciones = useMemo(() => {
-    const cats = new Set()
-    transactions.forEach(t => cats.add(`${t.type}|${t.category}`))
-    return Array.from(cats).sort()
-  }, [transactions])
-
-  // Generar lista de meses que tienen transacciones
+  // Generar lista de meses que tienen transacciones (ANTES del useEffect de auto-selección)
   const meses = useMemo(() => {
     if (!transactions.length) return []
 
@@ -304,22 +297,7 @@ const ConsolidadoPage = () => {
     })
   }, [transactions])
 
-  // Filtrar meses por año seleccionado
-  const mesesFiltrados = useMemo(() => {
-    if (selectedYear === 'todos') return meses
-    return meses.filter(m => m.year === Number(selectedYear))
-  }, [meses, selectedYear])
-
-  // Obtener índices de meses filtrados
-  const mesesIndices = useMemo(() => {
-    if (selectedYear === 'todos') return meses.map((_, i) => i)
-    return meses
-      .map((m, i) => ({ index: i, month: m }))
-      .filter(({ month }) => month.year === Number(selectedYear))
-      .map(({ index }) => index)
-  }, [meses, selectedYear])
-
-  // Años disponibles
+  // Años disponibles (ANTES del useEffect de auto-selección)
   const anosDisponibles = useMemo(() => {
     const anos = new Set(meses.map(m => m.year))
     return Array.from(anos).sort((a, b) => b - a)
@@ -336,6 +314,28 @@ const ConsolidadoPage = () => {
       }
     }
   }, [transactions, anosDisponibles])
+
+  // Debug: mostrar categorías únicas en transacciones
+  const categoriasEnTransacciones = useMemo(() => {
+    const cats = new Set()
+    transactions.forEach(t => cats.add(`${t.type}|${t.category}`))
+    return Array.from(cats).sort()
+  }, [transactions])
+
+  // Filtrar meses por año seleccionado
+  const mesesFiltrados = useMemo(() => {
+    if (selectedYear === 'todos') return meses
+    return meses.filter(m => m.year === Number(selectedYear))
+  }, [meses, selectedYear])
+
+  // Obtener índices de meses filtrados
+  const mesesIndices = useMemo(() => {
+    if (selectedYear === 'todos') return meses.map((_, i) => i)
+    return meses
+      .map((m, i) => ({ index: i, month: m }))
+      .filter(({ month }) => month.year === Number(selectedYear))
+      .map(({ index }) => index)
+  }, [meses, selectedYear])
 
   // Calcular valores mensuales para una fila del consolidado
   // OPTIMIZADO: Usar caché para evitar recálculos

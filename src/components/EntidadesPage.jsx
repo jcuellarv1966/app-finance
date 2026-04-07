@@ -354,8 +354,9 @@ const EntidadesPage = ({ user }) => {
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEntidad, setEditingEntidad] = useState(null)
+  const [transactions, setTransactions] = useState([])
 
-  // Cargar entidades desde Supabase
+  // Cargar entidades y transacciones desde Supabase
   useEffect(() => {
     const loadData = async () => {
       if (!user) {
@@ -366,6 +367,7 @@ const EntidadesPage = ({ user }) => {
       try {
         console.log('[Entidades] Cargando entidades para usuario:', user.id)
 
+        // Cargar entidades
         const queryPromise = supabase
           .from('entidades_financieras')
           .select('*')
@@ -384,6 +386,25 @@ const EntidadesPage = ({ user }) => {
           setEntidades(data || [])
           console.log('[Entidades] Entidades cargadas:', data.length)
         }
+
+        // Cargar transacciones para calcular saldos contables
+        console.log('[Entidades] Cargando transacciones para calcular saldos...')
+        const txPromise = supabase
+          .from('finance_transactions')
+          .select('entidad_id, tipo_transaccion, monto')
+          .eq('user_id', user.id)
+
+        const { data: txData, error: txError } = await Promise.race([
+          txPromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 15000))
+        ])
+
+        if (txError) {
+          console.error('[Entidades] Error cargando transacciones:', txError)
+        } else {
+          setTransactions(txData || [])
+          console.log('[Entidades] Transacciones cargadas:', txData?.length || 0)
+        }
       } catch (err) {
         console.error('[Entidades] Error:', err)
         alert('Error inesperado al cargar: ' + err.message)
@@ -394,6 +415,21 @@ const EntidadesPage = ({ user }) => {
 
     loadData()
   }, [user])
+
+  // Calcular saldo contable para una entidad específica
+  const calcularSaldoContable = (entidadId) => {
+    const txEntidad = transactions.filter(tx => tx.entidad_id === entidadId)
+
+    const totalAbonos = txEntidad
+      .filter(tx => tx.tipo_transaccion === 'Abono')
+      .reduce((sum, tx) => sum + (parseFloat(tx.monto) || 0), 0)
+
+    const totalCargos = txEntidad
+      .filter(tx => tx.tipo_transaccion === 'Cargo')
+      .reduce((sum, tx) => sum + (parseFloat(tx.monto) || 0), 0)
+
+    return totalAbonos - totalCargos
+  }
 
   // Filtrar por búsqueda
   const filtered = useMemo(() => {
@@ -632,6 +668,7 @@ const EntidadesPage = ({ user }) => {
                 <th className="px-2 py-3 whitespace-nowrap">Tarjeta</th>
                 <th className="px-2 py-3 whitespace-nowrap">Moneda</th>
                 <th className="pr-1 pl-2 py-3 text-right whitespace-nowrap">Monto Inicial</th>
+                <th className="px-2 py-3 text-right whitespace-nowrap">Saldo Contable</th>
                 <th className="px-2 py-3 whitespace-nowrap">Fecha Apertura</th>
                 <th className="pl-1 pr-2 py-3 text-right whitespace-nowrap">Acciones</th>
               </tr>
@@ -664,6 +701,17 @@ const EntidadesPage = ({ user }) => {
                   </td>
                   <td className="pr-1 pl-2 py-3 text-right font-bold text-accent-primary text-sm whitespace-nowrap">
                     {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
+                  </td>
+                  <td className="px-2 py-3 text-right font-bold text-sm whitespace-nowrap">
+                    {(() => {
+                      const saldo = calcularSaldoContable(e.id)
+                      const esNegativo = saldo < 0
+                      return (
+                        <span className={esNegativo ? 'text-red-400' : 'text-emerald-400'}>
+                          {formatCurrencyForEntidad(saldo, e.tipo_moneda)}
+                        </span>
+                      )
+                    })()}
                   </td>
                   <td className="px-2 py-3 text-xs text-slate-400 whitespace-nowrap">
                     {new Date(e.fecha_apertura + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })}
@@ -699,8 +747,15 @@ const EntidadesPage = ({ user }) => {
                   <p className="font-semibold text-white text-sm">{e.entidad}</p>
                   <p className="text-xs text-slate-400 mt-1">{e.tipo_cuenta} - {e.tipo_moneda}</p>
                 </div>
-                <div className="text-right font-bold text-accent-primary text-sm">
-                  {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
+                <div className="text-right">
+                  <div className="text-xs text-slate-400">Monto Inicial</div>
+                  <div className="font-bold text-accent-primary text-sm">
+                    {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Saldo Contable</div>
+                  <div className={`font-bold text-sm ${calcularSaldoContable(e.id) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                    {formatCurrencyForEntidad(calcularSaldoContable(e.id), e.tipo_moneda)}
+                  </div>
                 </div>
               </div>
 
