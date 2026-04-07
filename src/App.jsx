@@ -844,7 +844,7 @@ function App() {
         ) : view === 'consolidado' ? (
           <ConsolidadoPage />
         ) : view === 'entidades' ? (
-          <EntidadesPage />
+          <EntidadesPage user={user} />
         ) : view === 'movimientos' ? (
           <MovimientosPage />
         ) : view === 'recurring' ? (

@@ -33,34 +33,121 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
     tipo_moneda: 'PEN',
     fecha_apertura: getLocalDateString()
   })
+  const [validationErrors, setValidationErrors] = useState({})
 
   useEffect(() => {
-    if (initialData) {
-      setFormData(initialData)
-    } else {
-      setFormData({
-        entidad: '',
-        tipo_cuenta: 'Ahorros',
-        numero_cuenta: '',
-        cci: '',
-        tipo_tarjeta: 'Debito',
-        monto_inicial: '',
-        tipo_moneda: 'PEN',
-        fecha_apertura: getLocalDateString()
-      })
+    if (isOpen) {
+      if (initialData) {
+        setFormData({
+          entidad: initialData.entidad || '',
+          tipo_cuenta: initialData.tipo_cuenta || 'Ahorros',
+          numero_cuenta: initialData.numero_cuenta || '',
+          cci: initialData.cci || '',
+          tipo_tarjeta: initialData.tipo_tarjeta || 'Debito',
+          monto_inicial: initialData.monto_inicial !== null && initialData.monto_inicial !== undefined ? String(initialData.monto_inicial) : '',
+          tipo_moneda: initialData.tipo_moneda || 'PEN',
+          fecha_apertura: initialData.fecha_apertura || getLocalDateString()
+        })
+      } else {
+        setFormData({
+          entidad: '',
+          tipo_cuenta: 'Ahorros',
+          numero_cuenta: '',
+          cci: '',
+          tipo_tarjeta: 'Debito',
+          monto_inicial: '',
+          tipo_moneda: 'PEN',
+          fecha_apertura: getLocalDateString()
+        })
+      }
+      setValidationErrors({})
     }
-  }, [initialData])
+  }, [initialData, isOpen])
 
   if (!isOpen) return null
 
+  const validateForm = () => {
+    const errors = {}
+
+    if (!formData.entidad || !formData.entidad.trim()) {
+      errors.entidad = 'El nombre de la entidad es obligatorio'
+    }
+
+    if (!formData.tipo_cuenta) {
+      errors.tipo_cuenta = 'Selecciona un tipo de cuenta'
+    }
+
+    if (!formData.tipo_moneda) {
+      errors.tipo_moneda = 'Selecciona un tipo de moneda'
+    }
+
+    if (!formData.numero_cuenta || !formData.numero_cuenta.trim()) {
+      errors.numero_cuenta = 'El número de cuenta es obligatorio'
+    }
+
+    if (formData.monto_inicial === '' || formData.monto_inicial === null) {
+      errors.monto_inicial = 'El monto inicial es obligatorio'
+    } else if (isNaN(parseFloat(formData.monto_inicial))) {
+      errors.monto_inicial = 'Ingresa un monto válido'
+    }
+
+    if (!formData.fecha_apertura) {
+      errors.fecha_apertura = 'La fecha de apertura es obligatoria'
+    }
+
+    setValidationErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+
   const handleSubmit = (e) => {
     e.preventDefault()
+    console.log('[EntidadModal] handleSubmit - Datos:', formData)
+
+    if (!isFormValid()) {
+      validateForm()
+      console.log('[EntidadModal] Errores:', validationErrors)
+      return
+    }
+
+    console.log('[EntidadModal] Formulario válido, llamando onSubmit')
     onSubmit({ ...formData, monto_inicial: parseFloat(formData.monto_inicial) || 0 })
   }
 
   const handleChange = (e) => {
     const { id, value } = e.target
     setFormData(prev => ({ ...prev, [id]: value }))
+    if (validationErrors[id]) {
+      setValidationErrors(prev => {
+        const newErrors = { ...prev }
+        delete newErrors[id]
+        return newErrors
+      })
+    }
+  }
+
+  const getInputClassName = (fieldId) => {
+    const baseClass = "glass-input w-full text-sm"
+    if (validationErrors[fieldId]) {
+      return `${baseClass} !border-red-500 focus:!border-red-400 focus:ring-2 focus:ring-red-400/20`
+    }
+    return baseClass
+  }
+
+  const isFormValid = () => {
+    const isValid = Boolean(
+      formData.entidad &&
+      formData.entidad.trim() &&
+      formData.tipo_cuenta &&
+      formData.tipo_moneda &&
+      formData.numero_cuenta &&
+      formData.numero_cuenta.trim() &&
+      formData.monto_inicial !== '' &&
+      formData.monto_inicial !== null &&
+      !isNaN(parseFloat(formData.monto_inicial)) &&
+      formData.fecha_apertura
+    )
+    console.log('[EntidadModal] isFormValid:', isValid)
+    return isValid
   }
 
   return (
@@ -81,66 +168,84 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Entidad Financiera */}
           <div className="space-y-1.5">
-            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Nombre de Entidad Financiera</label>
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Nombre de Entidad Financiera <span className="text-red-500">*</span>
+            </label>
             <input
               id="entidad"
               type="text"
               value={formData.entidad}
               onChange={handleChange}
-              className="glass-input w-full text-sm"
+              className={getInputClassName('entidad')}
               placeholder="Ej. BCP, Interbank, BBVA..."
-              required
             />
+            {validationErrors.entidad && (
+              <p className="text-red-400 text-xs mt-1">{validationErrors.entidad}</p>
+            )}
           </div>
 
           {/* Tipo de Cuenta y Tipo de Moneda */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo de Cuenta</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Tipo de Cuenta <span className="text-red-500">*</span>
+              </label>
               <select
                 id="tipo_cuenta"
                 value={formData.tipo_cuenta}
                 onChange={handleChange}
-                className="glass-input w-full text-sm"
-                required
+                className={getInputClassName('tipo_cuenta')}
               >
                 <option value="Ahorros">Ahorros</option>
                 <option value="Plazo Fijo">Plazo Fijo</option>
                 <option value="Cuenta Corriente">Cuenta Corriente</option>
               </select>
+              {validationErrors.tipo_cuenta && (
+                <p className="text-red-400 text-xs mt-1">{validationErrors.tipo_cuenta}</p>
+              )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tipo de Moneda</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Tipo de Moneda <span className="text-red-500">*</span>
+              </label>
               <select
                 id="tipo_moneda"
                 value={formData.tipo_moneda}
                 onChange={handleChange}
-                className="glass-input w-full text-sm"
-                required
+                className={getInputClassName('tipo_moneda')}
               >
                 <option value="PEN">Soles</option>
                 <option value="USD">Dólares</option>
                 <option value="EUR">Euros</option>
               </select>
+              {validationErrors.tipo_moneda && (
+                <p className="text-red-400 text-xs mt-1">{validationErrors.tipo_moneda}</p>
+              )}
             </div>
           </div>
 
           {/* Número de Cuenta y CCI */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Número de Cuenta</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Número de Cuenta <span className="text-red-500">*</span>
+              </label>
               <input
                 id="numero_cuenta"
                 type="text"
                 value={formData.numero_cuenta}
                 onChange={handleChange}
-                className="glass-input w-full text-sm"
+                className={getInputClassName('numero_cuenta')}
                 placeholder="Ej. 194-1234567-0-12"
-                required
               />
+              {validationErrors.numero_cuenta && (
+                <p className="text-red-400 text-xs mt-1">{validationErrors.numero_cuenta}</p>
+              )}
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">CCI</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                CCI
+              </label>
               <input
                 id="cci"
                 type="text"
@@ -155,7 +260,9 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
           {/* Tipo de Tarjeta y Monto Inicial */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Tarjeta</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Tarjeta
+              </label>
               <select
                 id="tipo_tarjeta"
                 value={formData.tipo_tarjeta}
@@ -168,31 +275,36 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
               </select>
             </div>
             <div className="space-y-1.5">
-              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Monto Inicial</label>
+              <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Monto Inicial <span className="text-red-500">*</span>
+              </label>
               <input
                 id="monto_inicial"
                 type="number"
                 step="0.01"
                 value={formData.monto_inicial}
                 onChange={handleChange}
-                className="glass-input w-full text-sm"
+                className={getInputClassName('monto_inicial')}
                 placeholder="0.00"
-                required
               />
+              {validationErrors.monto_inicial && (
+                <p className="text-red-400 text-xs mt-1">{validationErrors.monto_inicial}</p>
+              )}
             </div>
           </div>
 
           {/* Fecha de Apertura */}
           <div className="space-y-1.5">
-            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Fecha de Apertura</label>
+            <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Fecha de Apertura <span className="text-red-500">*</span>
+            </label>
             <div className="relative flex items-center">
               <input
                 id="fecha_apertura"
                 type="date"
                 value={formData.fecha_apertura}
                 onChange={handleChange}
-                className="glass-input w-full text-sm pr-8 cursor-pointer"
-                required
+                className={getInputClassName('fecha_apertura') + ' pr-8 cursor-pointer'}
               />
               <button
                 type="button"
@@ -206,6 +318,9 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
                 <Calendar size={16} />
               </button>
             </div>
+            {validationErrors.fecha_apertura && (
+              <p className="text-red-400 text-xs mt-1">{validationErrors.fecha_apertura}</p>
+            )}
           </div>
 
           {/* Botones */}
@@ -219,9 +334,12 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 sm:py-3 px-4 rounded-xl bg-accent-primary text-white font-bold hover:bg-accent-secondary transition-all shadow-lg shadow-indigo-500/20 text-sm"
+              className={`flex-1 py-2.5 sm:py-3 px-4 rounded-xl font-bold transition-all shadow-lg text-sm ${isFormValid()
+                ? 'bg-accent-primary text-white hover:bg-accent-secondary shadow-indigo-500/20'
+                : 'bg-accent-primary/50 text-white/70 cursor-not-allowed shadow-none'
+                }`}
             >
-              Guardar Cuenta
+              {isFormValid() ? 'Guardar Cuenta' : 'Complete los campos requeridos'}
             </button>
           </div>
         </form>
@@ -230,7 +348,7 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
   )
 }
 
-const EntidadesPage = () => {
+const EntidadesPage = ({ user }) => {
   const [entidades, setEntidades] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -240,13 +358,13 @@ const EntidadesPage = () => {
   // Cargar entidades desde Supabase
   useEffect(() => {
     const loadData = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          setLoading(false)
-          return
-        }
+      if (!user) {
+        setLoading(false)
+        return
+      }
 
+      try {
+        console.log('[Entidades] Cargando entidades para usuario:', user.id)
         const { data, error } = await supabase
           .from('entidades_financieras')
           .select('*')
@@ -257,6 +375,7 @@ const EntidadesPage = () => {
           console.error('[Entidades] Error cargando:', error)
         } else {
           setEntidades(data || [])
+          console.log('[Entidades] Entidades cargadas:', data.length)
         }
       } catch (err) {
         console.error('[Entidades] Error:', err)
@@ -266,7 +385,7 @@ const EntidadesPage = () => {
     }
 
     loadData()
-  }, [])
+  }, [user])
 
   // Filtrar por búsqueda
   const filtered = useMemo(() => {
@@ -279,9 +398,19 @@ const EntidadesPage = () => {
 
   // Agregar o actualizar entidad
   const handleSubmit = async (data) => {
+    console.log('[Entidades] handleSubmit llamado con:', data)
+    console.log('[Entidades] editingEntidad:', editingEntidad)
+    console.log('[Entidades] isModalOpen:', isModalOpen)
+    console.log('[Entidades] user:', user)
+
+    if (!user) {
+      console.error('[Entidades] No hay usuario autenticado')
+      alert('Error: No hay usuario autenticado. Por favor recarga la página.')
+      return
+    }
+
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      console.log('[Entidades] Usuario autenticado:', user.id)
 
       const entidadData = {
         user_id: user.id,
@@ -295,15 +424,23 @@ const EntidadesPage = () => {
         fecha_apertura: data.fecha_apertura
       }
 
+      console.log('[Entidades] Datos a guardar:', entidadData)
+
       let result
       if (editingEntidad) {
-        // Actualizar cuenta existente
-        const { data: updated, error } = await supabase
+        console.log('[Entidades] Actualizando entidad:', editingEntidad.id)
+
+        const updatePromise = supabase
           .from('entidades_financieras')
           .update(entidadData)
           .eq('id', editingEntidad.id)
           .select()
           .single()
+
+        const { data: updated, error } = await Promise.race([
+          updatePromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout actualizando')), 10000))
+        ])
 
         if (error) {
           console.error('[Entidades] Error actualizando:', error)
@@ -311,13 +448,20 @@ const EntidadesPage = () => {
           return
         }
         result = updated
+        console.log('[Entidades] Entidad actualizada:', result)
       } else {
-        // Crear nueva cuenta bancaria
-        const { data: created, error } = await supabase
+        console.log('[Entidades] Creando nueva entidad')
+
+        const insertPromise = supabase
           .from('entidades_financieras')
           .insert([entidadData])
           .select()
           .single()
+
+        const { data: created, error } = await Promise.race([
+          insertPromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout creando')), 10000))
+        ])
 
         if (error) {
           console.error('[Entidades] Error creando:', error)
@@ -325,11 +469,13 @@ const EntidadesPage = () => {
           return
         }
         result = created
+        console.log('[Entidades] Entidad creada:', result)
 
-        // Registrar movimiento bancario de abono inicial (Deposito de Apertura)
         const montoInicial = parseFloat(data.monto_inicial) || 0
         if (montoInicial > 0) {
-          const { error: movError } = await supabase
+          console.log('[Entidades] Registrando movimiento inicial:', montoInicial)
+
+          const movPromise = supabase
             .from('finance_transactions')
             .insert([{
               user_id: user.id,
@@ -342,26 +488,34 @@ const EntidadesPage = () => {
               categoria: 'Deposito Inicial'
             }])
 
+          const { error: movError } = await Promise.race([
+            movPromise,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout registrando movimiento')), 10000))
+          ])
+
           if (movError) {
             console.error('[Entidades] Error registrando movimiento inicial:', movError)
-            // No bloqueamos el flujo, pero informamos al usuario
             alert('Cuenta creada, pero hubo un problema al registrar el movimiento inicial. Puedes agregarlo manualmente.')
           } else {
-            console.log('[Entidades] Movimiento de apertura registrado automáticamente:', montoInicial)
+            console.log('[Entidades] Movimiento de apertura registrado:', montoInicial)
           }
         }
       }
 
+      console.log('[Entidades] Actualizando lista de entidades')
       setEntidades(prev => {
         if (editingEntidad) {
           return prev.map(e => e.id === editingEntidad.id ? result : e)
         }
         return [result, ...prev]
       })
+
+      console.log('[Entidades] Cerrando modal y limpiando estado')
       setEditingEntidad(null)
       setIsModalOpen(false)
+      console.log('[Entidades] ✅ Modal cerrado exitosamente')
     } catch (err) {
-      console.error('[Entidades] Error:', err)
+      console.error('[Entidades] ❌ Error:', err)
       alert('Error inesperado: ' + err.message)
     }
   }
@@ -487,10 +641,10 @@ const EntidadesPage = () => {
                   <td className="px-2 py-3 text-xs text-slate-400 font-mono whitespace-nowrap">{e.cci || '-'}</td>
                   <td className="px-2 py-3 whitespace-nowrap">
                     <span className={`px-2 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${e.tipo_tarjeta === 'Credito'
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                        : e.tipo_tarjeta === 'Debito'
-                          ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                          : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      : e.tipo_tarjeta === 'Debito'
+                        ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                        : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
                       }`}>
                       {e.tipo_tarjeta}
                     </span>
