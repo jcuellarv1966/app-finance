@@ -8,6 +8,7 @@ import IncomePage from './components/IncomePage'
 import ExpensePage from './components/ExpensePage'
 import SaldosPage from './components/SaldosPage'
 import ResumenPage from './components/ResumenPage'
+import ResumenIngresosPage from './components/ResumenIngresosPage'
 import ConsolidadoPage from './components/ConsolidadoPage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
@@ -838,6 +839,11 @@ function App() {
           />
         ) : view === 'resumen' ? (
           <ResumenPage
+            transactions={state.transactions}
+            categories={state.categories}
+          />
+        ) : view === 'resumen-ingresos' ? (
+          <ResumenIngresosPage
             transactions={state.transactions}
             categories={state.categories}
           />

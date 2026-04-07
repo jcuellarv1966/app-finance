@@ -365,20 +365,28 @@ const EntidadesPage = ({ user }) => {
 
       try {
         console.log('[Entidades] Cargando entidades para usuario:', user.id)
-        const { data, error } = await supabase
+
+        const queryPromise = supabase
           .from('entidades_financieras')
           .select('*')
           .eq('user_id', user.id)
           .order('fecha_apertura', { ascending: false })
 
+        const { data, error } = await Promise.race([
+          queryPromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando entidades')), 15000))
+        ])
+
         if (error) {
           console.error('[Entidades] Error cargando:', error)
+          alert('Error al cargar entidades: ' + error.message)
         } else {
           setEntidades(data || [])
           console.log('[Entidades] Entidades cargadas:', data.length)
         }
       } catch (err) {
         console.error('[Entidades] Error:', err)
+        alert('Error inesperado al cargar: ' + err.message)
       } finally {
         setLoading(false)
       }

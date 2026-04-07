@@ -6,6 +6,7 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
     { id: 'income', icon: ArrowUpCircle, label: 'Ingresos' },
     { id: 'expense', icon: ArrowDownCircle, label: 'Gastos' },
     { id: 'saldos', icon: PieChart, label: 'Saldos' },
+    { id: 'resumen-ingresos', icon: Table, label: 'Resumen de Ingresos' },
     { id: 'resumen', icon: Table, label: 'Resumen de Gastos' },
     { id: 'consolidado', icon: BarChart3, label: 'Consolidado' },
     { id: 'entidades', icon: Wallet, label: 'Entidades Financieras' },

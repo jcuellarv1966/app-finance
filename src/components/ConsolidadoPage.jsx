@@ -224,11 +224,17 @@ const ConsolidadoPage = () => {
 
         // Cargar transacciones
         console.log('[Consolidado] Cargando transacciones para user:', user.id)
-        const { data: txData, error: txError } = await supabase
+
+        const txPromise = supabase
           .from('transactions')
           .select('*')
           .eq('user_id', user.id)
           .order('date', { ascending: true })
+
+        const { data: txData, error: txError } = await Promise.race([
+          txPromise,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 15000))
+        ])
 
         if (txError) {
           console.error('[Consolidado] Error cargando transacciones:', txError)
@@ -238,6 +244,7 @@ const ConsolidadoPage = () => {
             details: txError.details,
             hint: txError.hint
           })
+          alert('Error al cargar transacciones: ' + txError.message)
         } else {
           console.log('[Consolidado] Transacciones cargadas:', txData?.length || 0)
           setTransactions(txData || [])
@@ -322,26 +329,29 @@ const ConsolidadoPage = () => {
   useEffect(() => {
     if (transactions.length > 0 && anosDisponibles.length > 0) {
       const latestYear = anosDisponibles[0] // Ya están ordenados descendente
-      console.log('[Consolidado] Auto-seleccionando último año con datos:', latestYear)
-      setSelectedYear(String(latestYear))
+      // Solo actualizar si el año seleccionado es diferente
+      if (selectedYear !== String(latestYear)) {
+        console.log('[Consolidado] Auto-seleccionando último año con datos:', latestYear)
+        setSelectedYear(String(latestYear))
+      }
     }
   }, [transactions, anosDisponibles])
 
   // Calcular valores mensuales para una fila del consolidado
+  // OPTIMIZADO: Usar caché para evitar recálculos
   const calcularValoresFila = (filaConfig) => {
     if (!meses.length) return []
 
     // Si es Saldo en Efectivo: Total Ingresos - Total Egresos por mes
     if (filaConfig.calcular === 'saldo') {
-      const ingresos = calcularValoresFila({ categorias: [], tipo: 'income', esTotalIngresos: true })
-      const egresos = calcularValoresFila({ categorias: [], tipo: 'expense', esTotalEgresos: true })
+      const ingresos = calcularTotalPorMes('income')
+      const egresos = calcularTotalPorMes('expense')
       return ingresos.map((ing, idx) => ing - egresos[idx])
     }
 
     // Si es Flujo de Caja: acumulado mensual continuo con arrastre entre años
     if (filaConfig.calcular === 'flujo') {
       const saldos = calcularValoresFila({ calcular: 'saldo' })
-      // El flujo de caja es el acumulado continuo desde el primer mes hasta el último
       let acumulado = 0
       return saldos.map((s, idx) => {
         acumulado += s
@@ -349,40 +359,41 @@ const ConsolidadoPage = () => {
       })
     }
 
-    // Si es Saldo en Efectivo con arrastre (flujo acumulado entre años)
-    if (filaConfig.calcular === 'flujo_acumulado') {
-      return calcularValoresFila({ calcular: 'flujo' })
-    }
-
     // Total de Ingresos: sum ALL income transactions by month
     if (filaConfig.esTotalIngresos) {
-      const resultado = new Array(meses.length).fill(0)
-      transactions.forEach(t => {
-        if (t.type !== 'income') return
-        const amount = parseFloat(t.amount) || 0
-        const d = new Date(t.date + 'T00:00:00')
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        const mesIdx = meses.findIndex(m => m.key === key)
-        if (mesIdx !== -1) resultado[mesIdx] += amount
-      })
-      return resultado.map(v => Math.round(v * 100) / 100)
+      return calcularTotalPorMes('income')
     }
 
     // Total de Egresos: sum ALL expense transactions by month
     if (filaConfig.esTotalEgresos) {
-      const resultado = new Array(meses.length).fill(0)
-      transactions.forEach(t => {
-        if (t.type !== 'expense') return
-        const amount = parseFloat(t.amount) || 0
-        const d = new Date(t.date + 'T00:00:00')
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        const mesIdx = meses.findIndex(m => m.key === key)
-        if (mesIdx !== -1) resultado[mesIdx] += amount
-      })
-      return resultado.map(v => Math.round(v * 100) / 100)
+      return calcularTotalPorMes('expense')
     }
 
     return calcularValoresFilaSimple(filaConfig)
+  }
+
+  // Función helper para calcular total de un tipo por mes (optimizada)
+  const calcularTotalPorMes = (tipo) => {
+    const resultado = new Array(meses.length).fill(0)
+
+    // Pre-calcular mapa de meses para acceso rápido
+    const mesMap = new Map()
+    meses.forEach((m, idx) => {
+      mesMap.set(m.key, idx)
+    })
+
+    transactions.forEach(t => {
+      if (t.type !== tipo) return
+      const amount = parseFloat(t.amount) || 0
+      const d = new Date(t.date + 'T00:00:00')
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const mesIdx = mesMap.get(key)
+      if (mesIdx !== undefined) {
+        resultado[mesIdx] += amount
+      }
+    })
+
+    return resultado.map(v => Math.round(v * 100) / 100)
   }
 
   // Calcular valores para una fila individual (busca por categorías exactas)
@@ -450,22 +461,48 @@ const ConsolidadoPage = () => {
   }, [transactions])
 
   // Calcular acumulado para una fila (solo meses filtrados)
-  // Para Flujo de Caja: usar el valor EXACTO del ultimo mes del año seleccionado
-  const calcularAcumulado = (filaConfig) => {
-    if (filaConfig.calcular === 'flujo') {
-      const flujoTodos = calcularValoresFila({ calcular: 'flujo' })
-      const ultimoIdx = mesesIndices[mesesIndices.length - 1]
-      return ultimoIdx !== undefined ? flujoTodos[ultimoIdx] || 0 : 0
+  // OPTIMIZADO: Memoizado para evitar recálculos
+  const calcularAcumulado = useMemo(() => {
+    const cache = new Map()
+
+    return (filaConfig) => {
+      const cacheKey = `acum_${JSON.stringify(filaConfig)}_${selectedYear}`
+      if (cache.has(cacheKey)) {
+        return cache.get(cacheKey)
+      }
+
+      let resultado
+      if (filaConfig.calcular === 'flujo') {
+        const flujoTodos = calcularValoresFila({ calcular: 'flujo' })
+        const ultimoIdx = mesesIndices[mesesIndices.length - 1]
+        resultado = ultimoIdx !== undefined ? flujoTodos[ultimoIdx] || 0 : 0
+      } else {
+        const valores = calcularValoresFila(filaConfig)
+        resultado = mesesIndices.reduce((sum, idx) => sum + (valores[idx] || 0), 0)
+      }
+
+      cache.set(cacheKey, resultado)
+      return resultado
     }
-    const valores = calcularValoresFila(filaConfig)
-    return mesesIndices.reduce((sum, idx) => sum + (valores[idx] || 0), 0)
-  }
+  }, [mesesIndices, meses, transactions, selectedYear])
 
   // Obtener valores de una fila para meses filtrados
-  const getValoresFila = (filaConfig) => {
-    const valores = calcularValoresFila(filaConfig)
-    return mesesIndices.map(idx => valores[idx] || 0)
-  }
+  // OPTIMIZADO: Memoizado para evitar recálculos
+  const getValoresFila = useMemo(() => {
+    const cache = new Map()
+
+    return (filaConfig) => {
+      const cacheKey = `valores_${JSON.stringify(filaConfig)}_${selectedYear}`
+      if (cache.has(cacheKey)) {
+        return cache.get(cacheKey)
+      }
+
+      const valores = calcularValoresFila(filaConfig)
+      const resultado = mesesIndices.map(idx => valores[idx] || 0)
+      cache.set(cacheKey, resultado)
+      return resultado
+    }
+  }, [mesesIndices, meses, transactions, selectedYear])
 
   // Toggle collapse de sección
   const toggleSection = (sectionKey) => {
@@ -651,23 +688,52 @@ const ConsolidadoPage = () => {
   }
 
   // Pre-calcular datos de las tarjetas en useMemo para evitar stale closures
+  // OPTIMIZADO: Solo recalcular cuando cambien las dependencias
   const datosTarjetas = useMemo(() => {
     if (!meses.length) return []
+
+    // Precalcular flujo una sola vez
     const flujoTodos = calcularValoresFila({ calcular: 'flujo' })
 
     return anosDisponibles.slice(0, 4).map(ano => {
-      const data = calcularTotalesAno(ano, meses, flujoTodos)
-      return { ano, ...data }
+      const idxsParaAno = meses
+        .map((m, i) => ({ index: i, month: m }))
+        .filter(({ month }) => month.year === ano)
+        .map(({ index }) => index)
+
+      const ingValores = calcularValoresFila({ categorias: [], tipo: 'income', esTotalIngresos: true })
+      const egValores = calcularValoresFila({ categorias: [], tipo: 'expense', esTotalEgresos: true })
+
+      const ingAno = idxsParaAno.reduce((sum, idx) => sum + (ingValores[idx] || 0), 0)
+      const egAno = idxsParaAno.reduce((sum, idx) => sum + (egValores[idx] || 0), 0)
+
+      const ultimoIdx = idxsParaAno[idxsParaAno.length - 1]
+      const fcAno = ultimoIdx !== undefined ? flujoTodos[ultimoIdx] || 0 : 0
+
+      return { ano, ingAno, egAno, fcAno }
     })
   }, [anosDisponibles, meses, transactions])
 
   // Flujo de Caja Total General = valor del ultimo mes disponible
+  // OPTIMIZADO: Memoizado para evitar recálculos
   const flujoCaja = useMemo(() => {
     if (!meses.length) return 0
     const flujoTodos = calcularValoresFila({ calcular: 'flujo' })
     const val = flujoTodos[meses.length - 1] || 0
     return val
   }, [meses, transactions])
+
+  // Totales generales
+  // OPTIMIZADO: Memoizado para evitar recálculos
+  // IMPORTANTE: Debe estar ANTES de los retornos condicionales (Reglas de Hooks)
+  const totalesGenerales = useMemo(() => {
+    const totalIngConfig = { categorias: [], tipo: 'income', esTotalIngresos: true }
+    const totalEgConfig = { categorias: [], tipo: 'expense', esTotalEgresos: true }
+    return {
+      totalIngresos: calcularAcumulado(totalIngConfig),
+      totalEgresos: calcularAcumulado(totalEgConfig)
+    }
+  }, [mesesIndices, meses, transactions, selectedYear])
 
   if (loading) {
     return (
@@ -693,12 +759,6 @@ const ConsolidadoPage = () => {
       </div>
     )
   }
-
-  // Totales generales
-  const totalIngConfig = { categorias: [], tipo: 'income', esTotalIngresos: true }
-  const totalEgConfig = { categorias: [], tipo: 'expense', esTotalEgresos: true }
-  const totalIngresos = calcularAcumulado(totalIngConfig)
-  const totalEgresos = calcularAcumulado(totalEgConfig)
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -767,10 +827,10 @@ const ConsolidadoPage = () => {
           </p>
           <div className="mt-2 space-y-1">
             <p className="text-sm text-emerald-400">
-              ↑ {formatCurrency(totalIngresos)}
+              ↑ {formatCurrency(totalesGenerales.totalIngresos)}
             </p>
             <p className="text-sm text-red-400">
-              ↓ {formatCurrency(totalEgresos)}
+              ↓ {formatCurrency(totalesGenerales.totalEgresos)}
             </p>
             <p className={`text-lg font-bold ${flujoCaja >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               Flujo: {formatCurrency(flujoCaja)}
