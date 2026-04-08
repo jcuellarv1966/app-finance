@@ -112,19 +112,21 @@ const ResumenPage = ({ transactions, categories }) => {
 
         processedCount++
         totalAmount += amount
-
-        // Log negative transactions for debugging
-        if (amount < 0) {
-          console.log('[ResumenPage] Negative transaction:', {
-            date: t.date,
-            category: category,
-            amount: amount,
-            month: tMonth,
-            monthIndex: monthIndex
-          })
-        }
       } else if (category) {
-        console.log('[ResumenPage] Category not found in categories.expense:', category)
+        // Auto-create missing category dynamically
+        console.warn('[ResumenPage] Auto-creating missing expense category:', category)
+        data[category] = {
+          concepto: category,
+          meses: months.map(() => 0),
+          acumulado: 0
+        }
+        // Add the transaction to the newly created category
+        data[category].meses[monthIndex] += amount
+        data[category].acumulado += amount
+        data['TOTAL'].meses[monthIndex] += amount
+        data['TOTAL'].acumulado += amount
+        processedCount++
+        totalAmount += amount
       }
     })
 

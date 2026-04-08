@@ -12,6 +12,9 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
     { id: 'entidades', icon: Wallet, label: 'Entidades Financieras' },
     { id: 'movimientos', icon: Calendar, label: 'Movimientos Bancarios' },
     { id: 'categories', icon: Tag, label: 'Categorías' },
+  ]
+
+  const bottomNavItems = [
     { id: 'recurring', icon: Calendar, label: 'Recurrentes', badge: 0 },
     { id: 'settings', icon: Settings, label: 'Ajustes' },
   ]
@@ -67,66 +70,42 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
             {/* Navigation */}
             <nav className="flex-1">
               <ul className="space-y-2">
-                {navItems.map((item, index) => {
-                  const isSecondToLast = index === navItems.length - 2;
-                  const isLast = index === navItems.length - 1;
+                {navItems.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      onClick={() => handleNavClick(item.id)}
+                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                        ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                        }`}
+                    >
+                      <item.icon size={20} />
+                      <span className="font-medium">{item.label}</span>
+                      {item.badge !== undefined && item.badge > 0 && (
+                        <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                ))}
 
-                  if (isSecondToLast) {
-                    return (
-                      <li key={item.id} className="grid grid-cols-2 gap-2">
-                        <button
-                          onClick={() => handleNavClick(item.id)}
-                          className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                            ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                            : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                            }`}
-                        >
-                          <item.icon size={18} />
-                          <span className="font-medium text-sm">{item.label}</span>
-                        </button>
-                        {(() => {
-                          const nextItem = navItems[index + 1];
-                          return (
-                            <button
-                              onClick={() => handleNavClick(nextItem.id)}
-                              className={`flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-300 ${currentView === nextItem.id
-                                ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                                : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                                }`}
-                            >
-                              <nextItem.icon size={18} />
-                              <span className="font-medium text-sm">{nextItem.label}</span>
-                            </button>
-                          );
-                        })()}
-                      </li>
-                    );
-                  }
-
-                  if (isLast) {
-                    return null;
-                  }
-
-                  return (
-                    <li key={item.id}>
-                      <button
-                        onClick={() => handleNavClick(item.id)}
-                        className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
-                          ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                          }`}
-                      >
-                        <item.icon size={20} />
-                        <span className="font-medium">{item.label}</span>
-                        {item.badge !== undefined && item.badge > 0 && (
-                          <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
-                            {item.badge}
-                          </span>
-                        )}
-                      </button>
-                    </li>
-                  );
-                })}
+                {/* Bottom nav items stacked vertically */}
+                <li className="space-y-2 mt-4 pt-4 border-t border-white/5">
+                  {bottomNavItems.map((item) => (
+                    <button
+                      key={item.id}
+                      onClick={() => handleNavClick(item.id)}
+                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                        ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                        : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                        }`}
+                    >
+                      <item.icon size={20} />
+                      <span className="font-medium">{item.label}</span>
+                    </button>
+                  ))}
+                </li>
               </ul>
             </nav>
 
@@ -174,66 +153,42 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
       {/* Navigation - scrollable */}
       <nav className="flex-1 overflow-y-auto px-4 py-1">
         <ul className="space-y-1 pb-2">
-          {navItems.map((item, index) => {
-            const isSecondToLast = index === navItems.length - 2;
-            const isLast = index === navItems.length - 1;
+          {navItems.map((item) => (
+            <li key={item.id}>
+              <button
+                onClick={() => setView(item.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
+                  ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }`}
+              >
+                <item.icon size={18} />
+                <span className="font-medium">{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
 
-            if (isSecondToLast) {
-              return (
-                <li key={item.id} className="grid grid-cols-2 gap-1.5">
-                  <button
-                    onClick={() => setView(item.id)}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
-                      ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                      : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                      }`}
-                  >
-                    <item.icon size={16} />
-                    <span className="font-medium">{item.label}</span>
-                  </button>
-                  {(() => {
-                    const nextItem = navItems[index + 1];
-                    return (
-                      <button
-                        onClick={() => setView(nextItem.id)}
-                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === nextItem.id
-                          ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                          : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                          }`}
-                      >
-                        <nextItem.icon size={16} />
-                        <span className="font-medium">{nextItem.label}</span>
-                      </button>
-                    );
-                  })()}
-                </li>
-              );
-            }
-
-            if (isLast) {
-              return null;
-            }
-
-            return (
-              <li key={item.id}>
-                <button
-                  onClick={() => setView(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
-                    ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-white'
-                    }`}
-                >
-                  <item.icon size={18} />
-                  <span className="font-medium">{item.label}</span>
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {/* Bottom nav items stacked vertically */}
+          <li className="space-y-1 mt-4 pt-4 border-t border-white/5">
+            {bottomNavItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setView(item.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
+                  ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                  : 'text-slate-400 hover:bg-white/5 hover:text-white'
+                  }`}
+              >
+                <item.icon size={18} />
+                <span className="font-medium">{item.label}</span>
+              </button>
+            ))}
+          </li>
         </ul>
       </nav>
 

@@ -200,13 +200,17 @@ function App() {
   }, [])
 
   // Load transactions and categories when user changes
+  const [isDataLoading, setIsDataLoading] = useState(false)
+
   useEffect(() => {
-    if (user) {
+    if (user && !isDataLoading) {
       console.log('[App] User logged in, loading data for:', user.email)
       loadData()
-    } else {
+    } else if (!user) {
       console.log('[App] No user, clearing data')
       setState({ transactions: [], categories: DEFAULT_CATEGORIES, pendingConfirmations: [] })
+      setLoading(false)
+      setIsDataLoading(false)
     }
   }, [user])
 
@@ -223,10 +227,19 @@ function App() {
     if (!user) {
       console.warn('[Data] No user to load data for')
       setLoading(false)
+      setIsDataLoading(false)
+      return
+    }
+
+    // Prevent double loading
+    if (isDataLoading) {
+      console.warn('[Data] Already loading, skipping')
       return
     }
 
     console.log('[Data] Loading data for user:', user.id)
+    setIsDataLoading(true)
+    setLoading(true)
 
     // Helper para crear queries con timeout
     const withTimeout = (promise, timeoutMs, label) => {
@@ -245,7 +258,7 @@ function App() {
       try {
         const { data: categoriesData, error: categoriesError } = await withTimeout(
           supabase.from('categories').select('*').eq('user_id', user.id),
-          30000,
+          15000, // Reduced to 15 seconds
           'Categories query'
         )
 
@@ -282,6 +295,7 @@ function App() {
         }
       } catch (timeoutErr) {
         console.error('[Data] Categories query failed:', timeoutErr.message)
+        // Use default categories on error
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       }
 
@@ -289,30 +303,56 @@ function App() {
       console.log('[Data] Loading transactions...')
 
       try {
-        const { data: transactionsData, error: transactionsError } = await withTimeout(
-          supabase.from('transactions').select('*').eq('user_id', user.id).order('date', { ascending: false }),
-          30000,
-          'Transactions query'
-        )
+        // For large datasets, use pagination to avoid timeout
+        const allTransactions = []
+        let hasMore = true
+        let rangeStart = 0
+        const batchSize = 1000
 
-        console.log('[Data] Transactions query completed')
+        while (hasMore) {
+          const { data: batchData, error: batchError } = await withTimeout(
+            supabase
+              .from('transactions')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('date', { ascending: false })
+              .range(rangeStart, rangeStart + batchSize - 1),
+            15000, // Reduced to 15 seconds
+            `Transactions query (batch ${rangeStart / batchSize + 1})`
+          )
 
-        if (transactionsError) {
-          console.error('[Data] Transactions error:', transactionsError.message)
-        } else {
-          console.log('[Data] Transactions loaded:', transactionsData?.length || 0)
-          if (transactionsData) {
-            setState(prev => ({ ...prev, transactions: transactionsData }))
+          if (batchError) {
+            console.error('[Data] Transactions batch error:', batchError.message)
+            break
+          }
+
+          if (batchData) {
+            allTransactions.push(...batchData)
+            console.log(`[Data] Loaded batch: ${batchData.length} transactions (total: ${allTransactions.length})`)
+
+            if (batchData.length < batchSize) {
+              hasMore = false
+            } else {
+              rangeStart += batchSize
+            }
+          } else {
+            hasMore = false
           }
         }
+
+        console.log('[Data] Transactions loaded:', allTransactions.length)
+        setState(prev => ({ ...prev, transactions: allTransactions }))
       } catch (timeoutErr) {
         console.error('[Data] Transactions query failed:', timeoutErr.message)
+        // Set empty transactions on error
+        setState(prev => ({ ...prev, transactions: [] }))
       }
     } catch (err) {
       console.error('[Data] Unexpected error:', err)
       setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
     } finally {
       setLoading(false)
+      setIsDataLoading(false)
       console.log('[Data] Data loading complete')
     }
   }

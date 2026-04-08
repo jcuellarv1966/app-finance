@@ -113,7 +113,20 @@ const ResumenIngresosPage = ({ transactions, categories }) => {
         processedCount++
         totalAmount += amount
       } else if (category) {
-        console.log('[ResumenIngresosPage] Category not found in categories.income:', category)
+        // Auto-create missing category dynamically
+        console.warn('[ResumenIngresosPage] Auto-creating missing category:', category)
+        data[category] = {
+          concepto: category,
+          meses: months.map(() => 0),
+          acumulado: 0
+        }
+        // Add the transaction to the newly created category
+        data[category].meses[monthIndex] += amount
+        data[category].acumulado += amount
+        data['TOTAL'].meses[monthIndex] += amount
+        data['TOTAL'].acumulado += amount
+        processedCount++
+        totalAmount += amount
       }
     })
 
@@ -263,7 +276,7 @@ const ResumenIngresosPage = ({ transactions, categories }) => {
                       return (
                         <td key={colIdx} className="px-4 py-3 whitespace-nowrap text-right">
                           <span className={`text-sm ${value === 0 ? 'text-slate-600' :
-                              'text-white font-semibold'
+                            'text-white font-semibold'
                             }`}>
                             {value === 0 ? '-' : formatCurrency(value)}
                           </span>
@@ -289,7 +302,7 @@ const ResumenIngresosPage = ({ transactions, categories }) => {
                   return (
                     <td key={idx} className="px-4 py-3 whitespace-nowrap text-right">
                       <span className={`text-sm ${value === 0 ? 'text-slate-600' :
-                          'text-white'
+                        'text-white'
                         }`}>
                         {value === 0 ? '-' : formatCurrency(value)}
                       </span>
