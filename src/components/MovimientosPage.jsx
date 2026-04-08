@@ -308,9 +308,15 @@ const MovimientosPage = () => {
 
   // Agregar o actualizar movimiento (con doble asiento contable para Cargos)
   const handleSubmit = async (data) => {
+    console.log('[Movimientos] handleSubmit llamado con:', data)
+
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) {
+        console.error('[Movimientos] No hay usuario autenticado')
+        alert('Error: No hay usuario autenticado')
+        return
+      }
 
       const movData = {
         user_id: user.id,
@@ -321,6 +327,30 @@ const MovimientosPage = () => {
         monto: parseFloat(data.monto) || 0,
         saldo_contable: data.saldo_contable,
         categoria: data.categoria || ''
+      }
+
+      console.log('[Movimientos] Datos a guardar:', movData)
+
+      // Validar campos obligatorios
+      if (!movData.entidad_id) {
+        alert('Error: Debes seleccionar una cuenta bancaria')
+        return
+      }
+      if (!movData.fecha) {
+        alert('Error: La fecha es obligatoria')
+        return
+      }
+      if (!movData.concepto || !movData.concepto.trim()) {
+        alert('Error: El concepto es obligatorio')
+        return
+      }
+      if (!movData.monto || movData.monto <= 0) {
+        alert('Error: El monto debe ser mayor a 0')
+        return
+      }
+      if (!movData.tipo_transaccion) {
+        alert('Error: Debes seleccionar un tipo de transacción')
+        return
       }
 
       let result
@@ -356,12 +386,7 @@ const MovimientosPage = () => {
         const { data: created, error } = await supabase
           .from('finance_transactions')
           .insert([movData])
-          .select(`
-            *,
-            entidades_financieras (
-              id, entidad, tipo_cuenta, numero_cuenta, tipo_moneda
-            )
-          `)
+          .select()
           .single()
 
         if (error) {
@@ -370,6 +395,7 @@ const MovimientosPage = () => {
           return
         }
         result = created
+        console.log('[Movimientos] Registro creado exitosamente:', result)
       }
 
       // ── DOBLE ASIENTO CONTABLE para movimientos de tipo Cargo (gasto) ──

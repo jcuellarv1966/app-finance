@@ -369,7 +369,10 @@
       "Bash(tipos *)",
       "Bash(t *)",
       "Bash('type', *)",
-      "Bash(0)"
+      "Bash(0)",
+      "Bash(pip3 list)",
+      "Bash($(cat))",
+      "Bash(rmdir *)"
     ]
   },
   "$version": 3
