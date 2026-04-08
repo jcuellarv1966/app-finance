@@ -245,7 +245,7 @@ function App() {
       try {
         const { data: categoriesData, error: categoriesError } = await withTimeout(
           supabase.from('categories').select('*').eq('user_id', user.id),
-          10000,
+          30000,
           'Categories query'
         )
 
@@ -291,7 +291,7 @@ function App() {
       try {
         const { data: transactionsData, error: transactionsError } = await withTimeout(
           supabase.from('transactions').select('*').eq('user_id', user.id).order('date', { ascending: false }),
-          15000,
+          30000,
           'Transactions query'
         )
 

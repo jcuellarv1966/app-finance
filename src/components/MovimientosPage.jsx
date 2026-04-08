@@ -292,11 +292,42 @@ const MovimientosPage = () => {
     })
   }, [movimientos, search, selectedEntidad])
 
-  // Calcular totales
+  // Calcular totales y saldos usando fórmulas del Excel BCP_CtaAhorros_MN
+  // Fórmula: Saldo_actual = Saldo_anterior + Cargos - Abonos
   const totales = useMemo(() => {
     const cargos = filtered.filter(m => m.tipo_transaccion === 'Cargo').reduce((sum, m) => sum + (m.monto || 0), 0)
     const abonos = filtered.filter(m => m.tipo_transaccion === 'Abono').reduce((sum, m) => sum + (m.monto || 0), 0)
-    return { cargos, abonos, neto: abonos - cargos }
+    return { cargos, abonos, neto: cargos - abonos }
+  }, [filtered])
+
+  // Calcular saldo acumulado para cada movimiento (igual que Excel)
+  const movimientosConSaldo = useMemo(() => {
+    // Ordenar por fecha ascendente para cálculo correcto del saldo
+    const sorted = [...filtered].sort((a, b) => {
+      const dateA = new Date(a.fecha)
+      const dateB = new Date(b.fecha)
+      return dateA - dateB || a.created_at.localeCompare(b.created_at)
+    })
+
+    let saldoAcumulado = 0
+    const movimientosConSaldoCalc = sorted.map(m => {
+      const esCargo = m.tipo_transaccion === 'Cargo'
+      const monto = m.monto || 0
+
+      // Fórmula del Excel: Saldo_actual = Saldo_anterior + Cargos - Abonos
+      if (esCargo) {
+        saldoAcumulado += monto
+      } else {
+        saldoAcumulado -= monto
+      }
+
+      return {
+        ...m,
+        saldo_calculado: Math.round(saldoAcumulado * 100) / 100 // Redondear a 2 decimales
+      }
+    })
+
+    return movimientosConSaldoCalc
   }, [filtered])
 
   // Formatear moneda según tipo de moneda de la entidad
@@ -660,9 +691,10 @@ const MovimientosPage = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filtered.map(m => {
+              {[...movimientosConSaldo].reverse().map(m => {
                 const esCargo = m.tipo_transaccion === 'Cargo'
                 const entidad = m.entidades_financieras
+                const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
                 return (
                   <tr key={m.id} className="group hover:bg-white/[0.02] transition-colors">
                     <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
@@ -697,7 +729,7 @@ const MovimientosPage = () => {
                       {formatCurrency(m.monto, entidad?.tipo_moneda)}
                     </td>
                     <td className="px-2 py-3 text-right text-xs text-slate-400 font-mono whitespace-nowrap">
-                      {m.saldo_contable ? formatCurrency(m.saldo_contable, entidad?.tipo_moneda) : '-'}
+                      {saldoMostrar !== undefined && saldoMostrar !== null ? formatCurrency(saldoMostrar, entidad?.tipo_moneda) : '-'}
                     </td>
                     <td className="pl-1 pr-2 py-3 text-right whitespace-nowrap">
                       <div className="flex justify-end gap-2 transition-opacity">
@@ -724,9 +756,10 @@ const MovimientosPage = () => {
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
-          {filtered.map(m => {
+          {[...movimientosConSaldo].reverse().map(m => {
             const esCargo = m.tipo_transaccion === 'Cargo'
             const entidad = m.entidades_financieras
+            const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
             return (
               <div key={m.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
                 <div className="flex justify-between items-start">
@@ -744,7 +777,7 @@ const MovimientosPage = () => {
                     <Wallet size={12} /> {entidad?.entidad} - {entidad?.numero_cuenta}
                   </p>
                   {m.categoria && <p>Categoría: {m.categoria}</p>}
-                  {m.saldo_contable && <p>Saldo Contable: {formatCurrency(m.saldo_contable, entidad?.tipo_moneda)}</p>}
+                  {saldoMostrar !== undefined && saldoMostrar !== null && <p>Saldo: {formatCurrency(saldoMostrar, entidad?.tipo_moneda)}</p>}
                 </div>
 
                 <div className="flex justify-end gap-2">

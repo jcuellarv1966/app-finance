@@ -233,7 +233,7 @@ const ConsolidadoPage = () => {
 
         const { data: txData, error: txError } = await Promise.race([
           txPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 15000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 30000))
         ])
 
         if (txError) {

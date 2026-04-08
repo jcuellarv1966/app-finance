@@ -376,7 +376,7 @@ const EntidadesPage = ({ user }) => {
 
         const { data, error } = await Promise.race([
           queryPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando entidades')), 15000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando entidades')), 30000))
         ])
 
         if (error) {
@@ -396,7 +396,7 @@ const EntidadesPage = ({ user }) => {
 
         const { data: txData, error: txError } = await Promise.race([
           txPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 15000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 30000))
         ])
 
         if (txError) {
@@ -483,7 +483,7 @@ const EntidadesPage = ({ user }) => {
 
         const { data: updated, error } = await Promise.race([
           updatePromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout actualizando')), 10000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout actualizando')), 30000))
         ])
 
         if (error) {
@@ -504,7 +504,7 @@ const EntidadesPage = ({ user }) => {
 
         const { data: created, error } = await Promise.race([
           insertPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout creando')), 10000))
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout creando')), 30000))
         ])
 
         if (error) {
@@ -534,7 +534,7 @@ const EntidadesPage = ({ user }) => {
 
           const { error: movError } = await Promise.race([
             movPromise,
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout registrando movimiento')), 10000))
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout registrando movimiento')), 30000))
           ])
 
           if (movError) {
