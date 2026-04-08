@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2 } from 'lucide-react'
+import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2, ChevronDown, ChevronUp, ChevronsUpDown, Download, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
 
 // Helper para obtener fecha actual en formato local
 const getLocalDateString = (date = new Date()) => {
@@ -208,6 +208,21 @@ const MovimientosPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingMovimiento, setEditingMovimiento] = useState(null)
 
+  // Nuevos filtros
+  const [fechaDesde, setFechaDesde] = useState('')
+  const [fechaHasta, setFechaHasta] = useState('')
+  const [selectedCategoria, setSelectedCategoria] = useState('')
+  const [selectedTipo, setSelectedTipo] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
+
+  // Ordenamiento
+  const [sortColumn, setSortColumn] = useState('fecha')
+  const [sortDirection, setSortDirection] = useState('desc')
+
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 20
+
   // Cargar movimientos, entidades y categorías desde Supabase
   useEffect(() => {
     const loadData = async () => {
@@ -278,19 +293,48 @@ const MovimientosPage = () => {
     loadData()
   }, [])
 
-  // Filtrar por búsqueda y entidad seleccionada
+  // Categorias únicas de los movimientos bancarios
+  const categoriasEnMovimientos = useMemo(() => {
+    const cats = new Set()
+    movimientos.forEach(m => {
+      const cat = m.categoria?.trim()
+      if (cat) {
+        cats.add(cat)
+      }
+    })
+    const sorted = Array.from(cats).sort((a, b) => a.localeCompare(b, 'es'))
+    console.log('[Movimientos] Categorías en movimientos:', sorted.length, sorted)
+    return sorted
+  }, [movimientos])
+
+  // Filtrar por búsqueda, entidad, fecha, categoría y tipo
   const filtered = useMemo(() => {
     return movimientos.filter(m => {
       const matchSearch = !search ||
         m.concepto?.toLowerCase().includes(search.toLowerCase()) ||
         m.categoria?.toLowerCase().includes(search.toLowerCase())
 
-      // '' o 'todas' → mostrar todos; cualquier otro valor → filtrar por entidad
       const matchEntidad = !selectedEntidad || selectedEntidad === 'todas' || m.entidad_id === selectedEntidad
 
-      return matchSearch && matchEntidad
+      // Filtro de categoría - comparación exacta con trim
+      const matchCategoria = !selectedCategoria || m.categoria?.trim() === selectedCategoria
+
+      const matchTipo = !selectedTipo || m.tipo_transaccion === selectedTipo
+
+      // Filtros de fecha
+      let matchFechaDesde = true
+      let matchFechaHasta = true
+      if (fechaDesde) {
+        matchFechaDesde = m.fecha >= fechaDesde
+      }
+      if (fechaHasta) {
+        matchFechaHasta = m.fecha <= fechaHasta
+      }
+
+      const result = matchSearch && matchEntidad && matchCategoria && matchTipo && matchFechaDesde && matchFechaHasta
+      return result
     })
-  }, [movimientos, search, selectedEntidad])
+  }, [movimientos, search, selectedEntidad, selectedCategoria, selectedTipo, fechaDesde, fechaHasta])
 
   // Calcular totales y saldos usando fórmulas del Excel BCP_CtaAhorros_MN
   // Fórmula: Saldo_actual = Saldo_anterior + Cargos - Abonos
@@ -329,6 +373,124 @@ const MovimientosPage = () => {
 
     return movimientosConSaldoCalc
   }, [filtered])
+
+  // Ordenamiento
+  const sortedAndPaged = useMemo(() => {
+    const sorted = [...movimientosConSaldo].sort((a, b) => {
+      let valA, valB
+      switch (sortColumn) {
+        case 'fecha':
+          valA = new Date(a.fecha)
+          valB = new Date(b.fecha)
+          break
+        case 'concepto':
+          valA = a.concepto?.toLowerCase() || ''
+          valB = b.concepto?.toLowerCase() || ''
+          break
+        case 'monto':
+          valA = parseFloat(a.monto) || 0
+          valB = parseFloat(b.monto) || 0
+          break
+        case 'saldo':
+          valA = a.saldo_calculado || 0
+          valB = b.saldo_calculado || 0
+          break
+        case 'categoria':
+          valA = a.categoria?.toLowerCase() || ''
+          valB = b.categoria?.toLowerCase() || ''
+          break
+        default:
+          valA = new Date(a.fecha)
+          valB = new Date(b.fecha)
+      }
+
+      if (valA < valB) return sortDirection === 'asc' ? -1 : 1
+      if (valA > valB) return sortDirection === 'asc' ? 1 : -1
+      return 0
+    })
+
+    // Paginación
+    const startIndex = (currentPage - 1) * itemsPerPage
+    const endIndex = startIndex + itemsPerPage
+    return {
+      data: sorted.slice(startIndex, endIndex),
+      total: sorted.length,
+      totalPages: Math.ceil(sorted.length / itemsPerPage)
+    }
+  }, [movimientosConSaldo, sortColumn, sortDirection, currentPage])
+
+  // Resetear página al cambiar filtros
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, selectedEntidad, selectedCategoria, selectedTipo, fechaDesde, fechaHasta])
+
+  // Debug: Log cuando cambia el filtro de categoría
+  useEffect(() => {
+    if (selectedCategoria) {
+      console.log('[Movimientos] Filtro categoría aplicado:', selectedCategoria)
+      console.log('[Movimientos] Movimientos con esta categoría:',
+        movimientos.filter(m => m.categoria?.trim() === selectedCategoria).length)
+      console.log('[Movimientos] Filtrados:', filtered.length)
+    }
+  }, [selectedCategoria, movimientos, filtered])
+
+  // Exportar a CSV
+  const exportToCSV = () => {
+    const headers = ['Fecha', 'Entidad', 'Cuenta', 'Concepto', 'Categoría', 'Tipo', 'Monto', 'Saldo']
+    const rows = movimientosConSaldo.map(m => {
+      const entidad = m.entidades_financieras
+      const esCargo = m.tipo_transaccion === 'Cargo'
+      const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
+      return [
+        m.fecha,
+        entidad?.entidad || '-',
+        entidad?.numero_cuenta || '',
+        `"${(m.concepto || '').replace(/"/g, '""')}"`,
+        m.categoria || '-',
+        esCargo ? 'Cargo' : 'Abono',
+        m.monto.toFixed(2),
+        saldoMostrar ? saldoMostrar.toFixed(2) : ''
+      ]
+    })
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n')
+    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `movimientos_bancarios_${new Date().toISOString().split('T')[0]}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  // Limpiar filtros
+  const clearFilters = () => {
+    setSearch('')
+    setSelectedEntidad('')
+    setSelectedCategoria('')
+    setSelectedTipo('')
+    setFechaDesde('')
+    setFechaHasta('')
+    setShowFilters(false)
+  }
+
+  // Toggle ordenamiento
+  const handleSort = (column) => {
+    if (sortColumn === column) {
+      setSortDirection(prev => prev === 'asc' ? 'desc' : prev === 'desc' ? null : 'asc')
+      if (sortDirection === 'desc') setSortDirection(null)
+    } else {
+      setSortColumn(column)
+      setSortDirection('asc')
+    }
+  }
+
+  const getSortIcon = (column) => {
+    if (sortColumn !== column) return <ChevronsUpDown size={14} className="inline ml-1 opacity-40" />
+    if (sortDirection === 'asc') return <ChevronUp size={14} className="inline ml-1" />
+    if (sortDirection === 'desc') return <ChevronDown size={14} className="inline ml-1" />
+    return <ChevronsUpDown size={14} className="inline ml-1 opacity-40" />
+  }
 
   // Formatear moneda según tipo de moneda de la entidad
   const formatCurrency = (amount, moneda = 'PEN') => {
@@ -632,7 +794,7 @@ const MovimientosPage = () => {
           <select
             value={selectedEntidad}
             onChange={(e) => setSelectedEntidad(e.target.value)}
-            className="glass-input w-full md:w-64 text-sm"
+            className="glass-input w-full md:w-56 text-sm"
           >
             <option value="todas">Todas las cuentas</option>
             {entidades.map(e => (
@@ -642,13 +804,124 @@ const MovimientosPage = () => {
             ))}
           </select>
           <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`w-full md:w-auto flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all border ${showFilters ? 'bg-accent-primary/20 border-accent-primary text-accent-primary' : 'bg-white/5 border-white/10 text-slate-400 hover:bg-white/10'}`}
+          >
+            <Filter size={18} />
+            Filtros
+          </button>
+          <button
+            onClick={exportToCSV}
+            className="w-full md:w-auto flex items-center justify-center gap-2 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 px-4 py-3 rounded-xl text-sm font-bold text-emerald-400 transition-all"
+          >
+            <Download size={18} />
+            Exportar
+          </button>
+          <button
             onClick={handleAdd}
             className="w-full md:w-auto flex items-center justify-center gap-2 bg-accent-primary hover:bg-accent-secondary px-4 py-3 rounded-xl text-sm font-bold transition-all shadow-lg shadow-indigo-500/20 active:scale-95 whitespace-nowrap"
           >
             <Plus size={18} />
-            Nuevo Movimiento
+            Nuevo
           </button>
         </div>
+
+        {/* Filtros avanzados */}
+        {showFilters && (
+          <div className="glass-card rounded-xl p-4 border border-white/10 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <Filter size={16} className="text-accent-primary" />
+                Filtros Avanzados
+              </h3>
+              <button
+                onClick={clearFilters}
+                className="text-xs text-slate-400 hover:text-white transition-colors"
+              >
+                Limpiar todos
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* Fecha Desde */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase">Fecha Desde</label>
+                <div className="relative flex items-center">
+                  <input
+                    type="date"
+                    value={fechaDesde}
+                    onChange={(e) => setFechaDesde(e.target.value)}
+                    className="glass-input w-full text-sm pr-8 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const input = e.currentTarget.parentElement?.querySelector('input')
+                      input?.showPicker?.()
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-accent-primary transition-colors cursor-pointer p-1"
+                  >
+                    <Calendar size={14} />
+                  </button>
+                </div>
+              </div>
+              {/* Fecha Hasta */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase">Fecha Hasta</label>
+                <div className="relative flex items-center">
+                  <input
+                    type="date"
+                    value={fechaHasta}
+                    onChange={(e) => setFechaHasta(e.target.value)}
+                    className="glass-input w-full text-sm pr-8 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const input = e.currentTarget.parentElement?.querySelector('input')
+                      input?.showPicker?.()
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-accent-primary transition-colors cursor-pointer p-1"
+                  >
+                    <Calendar size={14} />
+                  </button>
+                </div>
+              </div>
+              {/* Categoría */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase">Categoría</label>
+                <select
+                  value={selectedCategoria}
+                  onChange={(e) => setSelectedCategoria(e.target.value)}
+                  className="glass-input w-full text-sm"
+                >
+                  <option value="">Todas</option>
+                  {categoriasEnMovimientos.map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
+              {/* Tipo */}
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-semibold text-slate-500 uppercase">Tipo</label>
+                <select
+                  value={selectedTipo}
+                  onChange={(e) => setSelectedTipo(e.target.value)}
+                  className="glass-input w-full text-sm"
+                >
+                  <option value="">Todos</option>
+                  <option value="Cargo">Cargo (Salida)</option>
+                  <option value="Abono">Abono (Entrada)</option>
+                </select>
+              </div>
+              {/* Contador de resultados */}
+              <div className="flex items-end">
+                <div className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-400">
+                  <span className="font-bold text-white">{filtered.length}</span> resultados
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Summary Cards */}
@@ -680,18 +953,43 @@ const MovimientosPage = () => {
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-white/5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-                <th className="pl-2 pr-1 py-3 whitespace-nowrap">Fecha</th>
+                <th
+                  className="pl-2 pr-1 py-3 whitespace-nowrap cursor-pointer hover:text-white transition-colors select-none"
+                  onClick={() => handleSort('fecha')}
+                >
+                  Fecha {getSortIcon('fecha')}
+                </th>
                 <th className="px-2 py-3">Entidad</th>
-                <th className="px-2 py-3">Concepto</th>
-                <th className="px-2 py-3 whitespace-nowrap">Categoría</th>
+                <th
+                  className="px-2 py-3 cursor-pointer hover:text-white transition-colors select-none"
+                  onClick={() => handleSort('concepto')}
+                >
+                  Concepto {getSortIcon('concepto')}
+                </th>
+                <th
+                  className="px-2 py-3 whitespace-nowrap cursor-pointer hover:text-white transition-colors select-none"
+                  onClick={() => handleSort('categoria')}
+                >
+                  Categoría {getSortIcon('categoria')}
+                </th>
                 <th className="px-2 py-3 text-center whitespace-nowrap">Tipo</th>
-                <th className="pr-1 pl-2 py-3 text-right whitespace-nowrap">Monto</th>
-                <th className="px-2 py-3 text-right whitespace-nowrap">Saldo Cont.</th>
+                <th
+                  className="pr-1 pl-2 py-3 text-right whitespace-nowrap cursor-pointer hover:text-white transition-colors select-none"
+                  onClick={() => handleSort('monto')}
+                >
+                  Monto {getSortIcon('monto')}
+                </th>
+                <th
+                  className="px-2 py-3 text-right whitespace-nowrap cursor-pointer hover:text-white transition-colors select-none"
+                  onClick={() => handleSort('saldo')}
+                >
+                  Saldo {getSortIcon('saldo')}
+                </th>
                 <th className="pl-1 pr-2 py-3 text-right whitespace-nowrap">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {[...movimientosConSaldo].reverse().map(m => {
+              {sortedAndPaged.data.map(m => {
                 const esCargo = m.tipo_transaccion === 'Cargo'
                 const entidad = m.entidades_financieras
                 const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
@@ -752,11 +1050,39 @@ const MovimientosPage = () => {
               })}
             </tbody>
           </table>
+
+          {/* Paginación Desktop */}
+          {sortedAndPaged.totalPages > 1 && (
+            <div className="flex items-center justify-between px-2 py-4 border-t border-white/5">
+              <p className="text-xs text-slate-500">
+                Mostrando {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, sortedAndPaged.total)} de {sortedAndPaged.total}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span className="text-xs text-slate-400 px-3 py-1">
+                  Página {currentPage} de {sortedAndPaged.totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(p => Math.min(sortedAndPaged.totalPages, p + 1))}
+                  disabled={currentPage === sortedAndPaged.totalPages}
+                  className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
-          {[...movimientosConSaldo].reverse().map(m => {
+          {sortedAndPaged.data.map(m => {
             const esCargo = m.tipo_transaccion === 'Cargo'
             const entidad = m.entidades_financieras
             const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
@@ -797,9 +1123,32 @@ const MovimientosPage = () => {
               </div>
             )
           })}
+
+          {/* Paginación Mobile */}
+          {sortedAndPaged.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-4">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold"
+              >
+                ← Anterior
+              </button>
+              <span className="text-xs text-slate-500">
+                {currentPage}/{sortedAndPaged.totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(p => Math.min(sortedAndPaged.totalPages, p + 1))}
+                disabled={currentPage === sortedAndPaged.totalPages}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold"
+              >
+                Siguiente →
+              </button>
+            </div>
+          )}
         </div>
 
-        {filtered.length === 0 && (
+        {sortedAndPaged.total === 0 && (
           <div className="py-20 text-center text-slate-500">
             {search || (selectedEntidad && selectedEntidad !== 'todas')
               ? 'No se encontraron movimientos para esta cuenta o filtro.'
