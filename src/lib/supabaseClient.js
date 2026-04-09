@@ -18,7 +18,8 @@ const fetchWithTimeout = (url, options = {}) => {
     return fetch(url, options)
   }
 
-  const timeoutMs = 15000
+  // Increased timeout to 30s for data queries
+  const timeoutMs = 30000
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 

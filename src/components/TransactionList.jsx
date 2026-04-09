@@ -1,11 +1,117 @@
-import { Edit3, Trash2, ArrowUpCircle, ArrowDownCircle, Filter } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Edit3, Trash2, ArrowUpCircle, ArrowDownCircle, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
 
 const TransactionList = ({ transactions, onDelete, onEdit }) => {
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
+
+  // Reset to page 1 when transactions change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [transactions])
+
   // Calculate totals
   const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
   const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
   const netBalance = totalIncome - totalExpense
+
+  // Sort transactions by date (newest first)
+  const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date))
+
+  // Pagination
+  const totalPages = Math.ceil(sortedTransactions.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedTransactions = sortedTransactions.slice(startIndex, endIndex)
+
+  // Reset to page 1 when transactions change
+  const handlePageChange = (page) => {
+    setCurrentPage(page)
+  }
+
+  // Pagination controls component
+  const PaginationControls = () => {
+    if (totalPages <= 1) return null
+
+    const getPageNumbers = () => {
+      const pages = []
+      const maxVisible = 5
+
+      if (totalPages <= maxVisible) {
+        for (let i = 1; i <= totalPages; i++) {
+          pages.push(i)
+        }
+      } else {
+        if (currentPage <= 3) {
+          for (let i = 1; i <= 4; i++) pages.push(i)
+          pages.push('...')
+          pages.push(totalPages)
+        } else if (currentPage >= totalPages - 2) {
+          pages.push(1)
+          pages.push('...')
+          for (let i = totalPages - 3; i <= totalPages; i++) pages.push(i)
+        } else {
+          pages.push(1)
+          pages.push('...')
+          for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i)
+          pages.push('...')
+          pages.push(totalPages)
+        }
+      }
+
+      return pages
+    }
+
+    return (
+      <div className="flex items-center justify-between mt-6 pt-4 border-t border-white/10">
+        <p className="text-xs text-slate-400">
+          Mostrando {startIndex + 1}-{Math.min(endIndex, sortedTransactions.length)} de {sortedTransactions.length} registros
+        </p>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            className="p-2 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5"
+          >
+            <ChevronLeft size={16} />
+          </button>
+
+          <div className="hidden sm:flex items-center gap-1">
+            {getPageNumbers().map((page, idx) => (
+              page === '...' ? (
+                <span key={`ellipsis-${idx}`} className="px-2 text-slate-500 text-sm">...</span>
+              ) : (
+                <button
+                  key={page}
+                  onClick={() => handlePageChange(page)}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${currentPage === page
+                    ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                    : 'bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10'
+                    }`}
+                >
+                  {page}
+                </button>
+              )
+            ))}
+          </div>
+
+          <span className="sm:hidden text-xs text-slate-400 px-2">
+            Pág. {currentPage}/{totalPages}
+          </span>
+
+          <button
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            className="p-2 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white hover:bg-white/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="glass-card rounded-2xl lg:rounded-3xl p-4 lg:p-8 animate-in slide-in-from-bottom-5 duration-700">
@@ -31,7 +137,7 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
             </tr>
           </thead>
           <tbody className="divide-y divide-white/5">
-            {transactions.sort((a, b) => new Date(b.date) - new Date(a.date)).map((t) => (
+            {paginatedTransactions.map((t) => (
               <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
                 <td className="py-3 pl-2 pr-1 text-xs text-slate-400 font-medium whitespace-nowrap">{formatDateShort(t.date)}</td>
                 <td className="py-3 pl-1 pr-2 font-semibold text-slate-100 text-xs truncate max-w-[400px]">{t.name}</td>
@@ -83,7 +189,7 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
 
       {/* Mobile Cards */}
       <div className="md:hidden space-y-3">
-        {transactions.sort((a, b) => new Date(b.date) - new Date(a.date)).map((t) => (
+        {paginatedTransactions.map((t) => (
           <div key={t.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
             <div className="flex justify-between items-start">
               <div className="flex-1">
@@ -146,6 +252,8 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
           <p className="text-slate-500 font-medium">No hay registros para este período.</p>
         </div>
       )}
+
+      <PaginationControls />
     </div>
   )
 }

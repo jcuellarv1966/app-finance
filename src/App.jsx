@@ -241,114 +241,90 @@ function App() {
     setIsDataLoading(true)
     setLoading(true)
 
-    // Helper para crear queries con timeout
-    const withTimeout = (promise, timeoutMs, label) => {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) =>
-          setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs)
-        )
-      ])
-    }
-
     try {
       // ── CATEGORÍAS ─────────────────────────────────────────────────────
       console.log('[Data] Loading categories...')
 
-      try {
-        const { data: categoriesData, error: categoriesError } = await withTimeout(
-          supabase.from('categories').select('*').eq('user_id', user.id),
-          15000, // Reduced to 15 seconds
-          'Categories query'
-        )
+      const { data: categoriesData, error: categoriesError } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', user.id)
 
-        console.log('[Data] Categories query completed')
+      console.log('[Data] Categories query completed')
 
-        if (categoriesError) {
-          console.error('[Data] Categories error:', categoriesError.message)
-          setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
-        } else {
-          console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
-
-          const dbExpenseNames = (categoriesData || []).filter(c => c.type === 'expense').map(c => c.name)
-          const dbIncomeNames = (categoriesData || []).filter(c => c.type === 'income').map(c => c.name)
-
-          // AUTO-SYNC: Detectar categorías faltantes
-          const missingExpense = DEFAULT_CATEGORIES.expense.filter(name => !dbExpenseNames.includes(name))
-          const missingIncome = DEFAULT_CATEGORIES.income.filter(name => !dbIncomeNames.includes(name))
-
-          if (missingExpense.length > 0 || missingIncome.length > 0) {
-            console.log('[Data] Auto-sync:', missingExpense.length, 'expense,', missingIncome.length, 'income categories')
-            const toInsert = [
-              ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
-              ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
-            ]
-            supabase.from('categories').upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
-              .then(({ error }) => { if (error) console.warn('[Data] Auto-insert warning:', error.message) })
-          }
-
-          const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
-          const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
-
-          console.log('[Data] Final categories - expense:', mergedExpense.length, '| income:', mergedIncome.length)
-          setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
-        }
-      } catch (timeoutErr) {
-        console.error('[Data] Categories query failed:', timeoutErr.message)
-        // Use default categories on error
+      if (categoriesError) {
+        console.error('[Data] Categories error:', categoriesError.message)
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
+      } else {
+        console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
+
+        const dbExpenseNames = (categoriesData || []).filter(c => c.type === 'expense').map(c => c.name)
+        const dbIncomeNames = (categoriesData || []).filter(c => c.type === 'income').map(c => c.name)
+
+        // AUTO-SYNC: Detectar categorías faltantes
+        const missingExpense = DEFAULT_CATEGORIES.expense.filter(name => !dbExpenseNames.includes(name))
+        const missingIncome = DEFAULT_CATEGORIES.income.filter(name => !dbIncomeNames.includes(name))
+
+        if (missingExpense.length > 0 || missingIncome.length > 0) {
+          console.log('[Data] Auto-sync:', missingExpense.length, 'expense,', missingIncome.length, 'income categories')
+          const toInsert = [
+            ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
+            ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
+          ]
+          supabase.from('categories').upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
+            .then(({ error }) => { if (error) console.warn('[Data] Auto-insert warning:', error.message) })
+        }
+
+        const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
+        const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
+
+        console.log('[Data] Final categories - expense:', mergedExpense.length, '| income:', mergedIncome.length)
+        setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
       }
 
       // ── TRANSACCIONES ──────────────────────────────────────────────────
       console.log('[Data] Loading transactions...')
 
-      try {
-        // For large datasets, use pagination to avoid timeout
-        const allTransactions = []
-        let hasMore = true
-        let rangeStart = 0
-        const batchSize = 1000
+      const allTransactions = []
+      let hasMore = true
+      let rangeStart = 0
+      const batchSize = 500
 
-        while (hasMore) {
-          const { data: batchData, error: batchError } = await withTimeout(
-            supabase
-              .from('transactions')
-              .select('*')
-              .eq('user_id', user.id)
-              .order('date', { ascending: false })
-              .range(rangeStart, rangeStart + batchSize - 1),
-            15000, // Reduced to 15 seconds
-            `Transactions query (batch ${rangeStart / batchSize + 1})`
-          )
+      while (hasMore) {
+        console.log(`[Data] Loading transactions batch ${Math.ceil(rangeStart / batchSize) + 1}...`)
 
-          if (batchError) {
-            console.error('[Data] Transactions batch error:', batchError.message)
-            break
-          }
+        const { data: batchData, error: batchError } = await supabase
+          .from('transactions')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('date', { ascending: false })
+          .range(rangeStart, rangeStart + batchSize - 1)
 
-          if (batchData) {
-            allTransactions.push(...batchData)
-            console.log(`[Data] Loaded batch: ${batchData.length} transactions (total: ${allTransactions.length})`)
-
-            if (batchData.length < batchSize) {
-              hasMore = false
-            } else {
-              rangeStart += batchSize
-            }
-          } else {
-            hasMore = false
-          }
+        if (batchError) {
+          console.error('[Data] Transactions batch error:', batchError.message)
+          break
         }
 
-        console.log('[Data] Transactions loaded:', allTransactions.length)
-        setState(prev => ({ ...prev, transactions: allTransactions }))
-      } catch (timeoutErr) {
-        console.error('[Data] Transactions query failed:', timeoutErr.message)
-        // Set empty transactions on error
-        setState(prev => ({ ...prev, transactions: [] }))
+        if (batchData) {
+          allTransactions.push(...batchData)
+          console.log(`[Data] Loaded batch: ${batchData.length} transactions (total: ${allTransactions.length})`)
+
+          // Update state incrementally to show progress
+          setState(prev => ({ ...prev, transactions: [...allTransactions] }))
+
+          if (batchData.length < batchSize) {
+            hasMore = false
+          } else {
+            rangeStart += batchSize
+          }
+        } else {
+          hasMore = false
+        }
       }
+
+      console.log('[Data] Transactions loaded:', allTransactions.length)
     } catch (err) {
-      console.error('[Data] Unexpected error:', err)
+      console.error('[Data] Unexpected error:', err.message)
       setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
     } finally {
       setLoading(false)
@@ -624,11 +600,17 @@ function App() {
   const filteredTransactions = state.transactions
 
   if (loading) {
+    const transactionCount = state.transactions.length
     return (
       <div className="min-h-screen bg-[#010101]/50 flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-slate-400">Cargando...</p>
+          <p className="text-slate-400">
+            {transactionCount > 0
+              ? `Cargando ${transactionCount} transacciones...`
+              : 'Cargando...'
+            }
+          </p>
         </div>
       </div>
     )
