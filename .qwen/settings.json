@@ -374,7 +374,14 @@
       "Bash($(cat))",
       "Bash(rmdir *)",
       "Bash(bash *)",
-      "Bash(open *)"
+      "Bash(open *)",
+      "Bash(git checkout *)",
+      "Bash(timeout *)",
+      "Bash(true)",
+      "Bash(npx *)",
+      "Bash(pkill *)",
+      "Bash(sleep *)",
+      "Bash(nohup *)"
     ]
   },
   "$version": 3

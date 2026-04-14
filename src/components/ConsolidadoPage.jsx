@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import React from 'react'
 import { supabase } from '../lib/supabaseClient'
+import { formatCurrency } from '../utils/format'
 
 // Mapeo de filas del Consolidado Excel -> categorías reales de la BD
 // Cada fila del Excel se calcula sumando transacciones de categorías exactas de la BD
@@ -189,89 +190,15 @@ const FILAS_CONSOLIDADO = {
   },
 }
 
-const ConsolidadoPage = () => {
-  const [transactions, setTransactions] = useState([])
-  const [categories, setCategories] = useState([])
-  const [loading, setLoading] = useState(true)
+const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
   const [selectedYear, setSelectedYear] = useState('todos')
   const [collapsedSections, setCollapsedSections] = useState({})
   const [showDebug, setShowDebug] = useState(false)
   const [userProfile, setUserProfile] = useState(null)
 
-  // Cargar transacciones, categorías y perfil del usuario desde Supabase
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          setLoading(false)
-          return
-        }
+  // Loading state is no longer needed here as data comes from parent
+  const loading = false
 
-        // Cargar perfil del usuario desde la tabla profiles
-        const { data: profile, error: profileError } = await supabase
-          .from('profiles')
-          .select('full_name, email')
-          .eq('id', user.id)
-          .maybeSingle()
-
-        if (!profileError && profile) {
-          setUserProfile(profile)
-          console.log('[Consolidado] Perfil del usuario cargado:', profile)
-        } else if (profileError) {
-          console.warn('[Consolidado] Error cargando perfil:', profileError)
-        }
-
-        // Cargar transacciones
-        console.log('[Consolidado] Cargando transacciones para user:', user.id)
-
-        const txPromise = supabase
-          .from('transactions')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('date', { ascending: true })
-
-        const { data: txData, error: txError } = await Promise.race([
-          txPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 30000))
-        ])
-
-        if (txError) {
-          console.error('[Consolidado] Error cargando transacciones:', txError)
-          console.error('[Consolidado] Error details:', {
-            message: txError.message,
-            code: txError.code,
-            details: txError.details,
-            hint: txError.hint
-          })
-          alert('Error al cargar transacciones: ' + txError.message)
-        } else {
-          console.log('[Consolidado] Transacciones cargadas:', txData?.length || 0)
-          setTransactions(txData || [])
-        }
-
-        // Cargar categorías
-        const { data: catData, error: catError } = await supabase
-          .from('categories')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('type')
-
-        if (catError) {
-          console.error('[Consolidado] Error cargando categorías:', catError)
-        } else {
-          setCategories(catData || [])
-          console.log('[Consolidado] Categorías cargadas:', catData?.map(c => `${c.type}: ${c.name}`))
-        }
-      } catch (err) {
-        console.error('[Consolidado] Error:', err)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    loadData()
-  }, [])
 
   // Generar lista de meses que tienen transacciones (ANTES del useEffect de auto-selección)
   const meses = useMemo(() => {
@@ -510,16 +437,6 @@ const ConsolidadoPage = () => {
       ...prev,
       [sectionKey]: !prev[sectionKey]
     }))
-  }
-
-  // Format currency
-  const formatCurrency = (amount) => {
-    if (amount === 0 || amount === null || amount === undefined || isNaN(amount)) return '-'
-    return new Intl.NumberFormat('es-PE', {
-      style: 'currency',
-      currency: 'PEN',
-      minimumFractionDigits: 2
-    }).format(amount)
   }
 
   // Format short for table cells

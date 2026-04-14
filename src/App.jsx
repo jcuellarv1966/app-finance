@@ -4,11 +4,9 @@ import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import TransactionList from './components/TransactionList'
 import TransactionModal from './components/TransactionModal'
-import IncomePage from './components/IncomePage'
-import ExpensePage from './components/ExpensePage'
+import TransactionPage from './components/TransactionPage'
 import SaldosPage from './components/SaldosPage'
-import ResumenPage from './components/ResumenPage'
-import ResumenIngresosPage from './components/ResumenIngresosPage'
+import ResumenUnified from './components/ResumenUnified'
 import ConsolidadoPage from './components/ConsolidadoPage'
 import RecurringPage from './components/RecurringPage'
 import SettingsPage from './components/SettingsPage'
@@ -17,6 +15,8 @@ import LoginPage from './components/LoginPage'
 import EntidadesPage from './components/EntidadesPage'
 import MovimientosPage from './components/MovimientosPage'
 import { Plus, LogOut, Calendar, Menu, Wallet } from 'lucide-react'
+import { useIsMobile } from './hooks/useMediaQuery'
+import { getStartOfMonth, getEndOfMonth } from './utils/date'
 
 const STORAGE_KEY = 'finance_app_react_data'
 
@@ -72,18 +72,6 @@ const DEFAULT_CATEGORIES = {
   income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra', 'Otros']
 }
 
-// Helper para obtener fecha inicial del mes actual
-const getStartOfMonth = () => {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
-}
-
-// Helper para obtener fecha final del mes actual
-const getEndOfMonth = () => {
-  const now = new Date()
-  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
-}
 
 function App() {
   const [state, setState] = useState({
@@ -126,17 +114,7 @@ function App() {
 
   // Mobile menu state
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
-
-  // Detect mobile on mount and resize
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 1024)
-    }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
-  }, [])
+  const isMobile = useIsMobile()
 
   // Auth State
   const [user, setUser] = useState(null)
@@ -147,49 +125,64 @@ function App() {
   useEffect(() => {
     let isMounted = true
 
-    // Solo usar onAuthStateChange, no getSession manualmente
+    const initializeAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      const initialUser = session?.user ?? null
+      
+      if (isMounted) {
+        setUser(initialUser)
+        if (initialUser) {
+          await fetchUserProfile(initialUser)
+        } else {
+          setLoading(false)
+        }
+      }
+    }
+
+    const fetchUserProfile = async (currentUser) => {
+      let fullName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name
+
+      if (!fullName) {
+        try {
+          const { data: profile, error } = await supabase
+            .from('profiles')
+            .select('full_name')
+            .eq('id', currentUser.id)
+            .maybeSingle()
+
+          if (!error && profile?.full_name) {
+            fullName = profile.full_name
+          }
+        } catch (err) {
+          console.warn('[Auth] Could not fetch profile:', err)
+        }
+      }
+
+      if (!fullName) {
+        fullName = currentUser.email?.split('@')[0]
+      }
+
+      if (isMounted) {
+        setUserProfile({ full_name: fullName, email: currentUser.email })
+        console.log('[Auth] User loaded, full_name:', fullName)
+      }
+    }
+
+    initializeAuth()
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('[Auth] State change event:', event)
       const currentUser = session?.user ?? null
 
       if (isMounted) {
         setUser(currentUser)
-
-        // Extract user full_name from auth metadata or profiles table
         if (currentUser) {
-          let fullName = currentUser.user_metadata?.full_name ||
-            currentUser.user_metadata?.name
-
-          // If not in metadata, try profiles table
-          if (!fullName) {
-            try {
-              const { data: profile, error } = await supabase
-                .from('profiles')
-                .select('full_name')
-                .eq('id', currentUser.id)
-                .maybeSingle()
-
-              if (!error && profile?.full_name) {
-                fullName = profile.full_name
-              }
-            } catch (err) {
-              console.warn('[Auth] Could not fetch profile:', err)
-            }
-          }
-
-          // Fallback to email username
-          if (!fullName) {
-            fullName = currentUser.email?.split('@')[0]
-          }
-
-          setUserProfile({ full_name: fullName, email: currentUser.email })
-          console.log('[Auth] User loaded, full_name:', fullName)
+          await fetchUserProfile(currentUser)
         } else {
           setUserProfile(null)
+          setLoading(false)
           console.log('[Auth] No user')
         }
-
-        setLoading(false)
       }
     })
 
@@ -250,8 +243,6 @@ function App() {
         .select('*')
         .eq('user_id', user.id)
 
-      console.log('[Data] Categories query completed')
-
       if (categoriesError) {
         console.error('[Data] Categories error:', categoriesError.message)
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
@@ -278,7 +269,6 @@ function App() {
         const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
         const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
 
-        console.log('[Data] Final categories - expense:', mergedExpense.length, '| income:', mergedIncome.length)
         setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
       }
 
@@ -288,11 +278,9 @@ function App() {
       const allTransactions = []
       let hasMore = true
       let rangeStart = 0
-      const batchSize = 500
+      const batchSize = 1000 // Increased batch size for efficiency
 
       while (hasMore) {
-        console.log(`[Data] Loading transactions batch ${Math.ceil(rangeStart / batchSize) + 1}...`)
-
         const { data: batchData, error: batchError } = await supabase
           .from('transactions')
           .select('*')
@@ -305,11 +293,10 @@ function App() {
           break
         }
 
-        if (batchData) {
+        if (batchData && batchData.length > 0) {
           allTransactions.push(...batchData)
-          console.log(`[Data] Loaded batch: ${batchData.length} transactions (total: ${allTransactions.length})`)
-
-          // Update state incrementally to show progress
+          
+          // Update state incrementally
           setState(prev => ({ ...prev, transactions: [...allTransactions] }))
 
           if (batchData.length < batchSize) {
@@ -322,10 +309,9 @@ function App() {
         }
       }
 
-      console.log('[Data] Transactions loaded:', allTransactions.length)
+      console.log('[Data] Total transactions loaded:', allTransactions.length)
     } catch (err) {
       console.error('[Data] Unexpected error:', err.message)
-      setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
     } finally {
       setLoading(false)
       setIsDataLoading(false)
@@ -841,18 +827,24 @@ function App() {
             />
           </>
         ) : view === 'income' ? (
-          <IncomePage
+          <TransactionPage
             transactions={state.transactions}
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
+            type="income"
+            title="Gestión de Ingresos"
+            subtitle="Control detallado de tus entradas de capital"
           />
         ) : view === 'expense' ? (
-          <ExpensePage
+          <TransactionPage
             transactions={state.transactions}
             onDelete={deleteTransaction}
             onEdit={openEditModal}
             onAdd={() => { setEditingTransaction(null); setIsModalOpen(true); }}
+            type="expense"
+            title="Gestión de Gastos"
+            subtitle="Control exhaustivo de tus salidas de dinero"
           />
         ) : view === 'saldos' ? (
           <SaldosPage
@@ -860,21 +852,31 @@ function App() {
             transactions={state.transactions}
           />
         ) : view === 'resumen' ? (
-          <ResumenPage
+          <ResumenUnified
             transactions={state.transactions}
             categories={state.categories}
+            type="expense"
+            title="Resumen de Gastos"
+            subtitle="Totales mensuales por categoría de gastos"
           />
         ) : view === 'resumen-ingresos' ? (
-          <ResumenIngresosPage
+          <ResumenUnified
+            transactions={state.transactions}
+            categories={state.categories}
+            type="income"
+            title="Resumen de Ingresos"
+            subtitle="Totales mensuales por categoría de ingresos"
+          />
+        ) : view === 'consolidado' ? (
+          <ConsolidadoPage
+            user={user}
             transactions={state.transactions}
             categories={state.categories}
           />
-        ) : view === 'consolidado' ? (
-          <ConsolidadoPage />
         ) : view === 'entidades' ? (
           <EntidadesPage user={user} />
         ) : view === 'movimientos' ? (
-          <MovimientosPage />
+          <MovimientosPage user={user} />
         ) : view === 'recurring' ? (
           <RecurringPage
             transactions={state.transactions}

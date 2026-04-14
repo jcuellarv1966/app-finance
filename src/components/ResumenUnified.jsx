@@ -1,0 +1,317 @@
+import { useState, useMemo } from 'react'
+import { formatCurrency } from '../utils/format'
+
+/**
+ * Componente unificado para Resumen de Ingresos y Gastos
+ * Reemplaza ResumenPage.jsx y ResumenIngresosPage.jsx
+ * 
+ * @param {Object} props
+ * @param {Array} props.transactions - Lista de transacciones
+ * @param {Object} props.categories - { income: [], expense: [] }
+ * @param {string} props.type - 'income' o 'expense'
+ * @param {string} props.title - Título de la página
+ * @param {string} props.subtitle - Subtítulo opcional
+ */
+const ResumenPage = ({ transactions, categories, type = 'expense', title, subtitle }) => {
+  const [selectedYear, setSelectedYear] = useState(() => {
+    if (!transactions || transactions.length === 0) return new Date().getFullYear()
+    const years = transactions
+      .filter(t => t.type === type)
+      .map(t => new Date(t.date).getFullYear())
+    return Math.max(...years, new Date().getFullYear())
+  })
+
+  // Obtener categorías del tipo seleccionado
+  const typeCategories = useMemo(() => {
+    return categories?.[type] || []
+  }, [categories, type])
+
+  // Generar meses con datos para el año seleccionado
+  const months = useMemo(() => {
+    if (!transactions || !selectedYear) return []
+
+    const monthsWithData = new Set()
+    transactions
+      .filter(t => {
+        const tYear = new Date(t.date).getFullYear()
+        return t.type === type && tYear === selectedYear
+      })
+      .forEach(t => {
+        const tDate = new Date(t.date)
+        monthsWithData.add(tDate.getMonth())
+      })
+
+    const monthNames = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
+    const result = Array.from(monthsWithData)
+      .sort((a, b) => a - b)
+      .map(monthIdx => ({
+        year: selectedYear,
+        month: monthIdx,
+        label: `${monthNames[monthIdx]}/${selectedYear}`
+      }))
+
+    return result
+  }, [transactions, selectedYear, type])
+
+  // Calcular totales mensuales por categoría
+  const categoryData = useMemo(() => {
+    if (!typeCategories.length || !months.length) {
+      return {}
+    }
+
+    const data = {}
+
+    // Inicializar TODAS las categorías
+    typeCategories.forEach(cat => {
+      data[cat] = {
+        concepto: cat,
+        meses: months.map(() => 0),
+        acumulado: 0
+      }
+    })
+
+    // Inicializar fila TOTAL
+    data['TOTAL'] = {
+      concepto: 'TOTAL',
+      meses: months.map(() => 0),
+      acumulado: 0
+    }
+
+    // Procesar cada transacción
+    transactions.forEach(t => {
+      if (t.type !== type) return
+
+      const amount = parseFloat(t.amount) || 0
+      if (amount === 0 || isNaN(amount)) return
+
+      const tDate = new Date(t.date)
+      const tYear = tDate.getFullYear()
+      const tMonth = tDate.getMonth()
+
+      // Solo transacciones del año seleccionado
+      if (tYear !== selectedYear) return
+
+      // Encontrar índice del mes
+      const monthIndex = months.findIndex(m => m.month === tMonth)
+      if (monthIndex === -1) return
+
+      // Obtener la categoría
+      const category = t.category?.trim()
+
+      if (category && data[category]) {
+        // Agregar a ESTA categoría
+        data[category].meses[monthIndex] += amount
+        data[category].acumulado += amount
+
+        // Agregar a TOTAL
+        data['TOTAL'].meses[monthIndex] += amount
+        data['TOTAL'].acumulado += amount
+      } else if (category) {
+        // Auto-crear categoría faltante dinámicamente
+        data[category] = {
+          concepto: category,
+          meses: months.map(() => 0),
+          acumulado: 0
+        }
+        data[category].meses[monthIndex] += amount
+        data[category].acumulado += amount
+        data['TOTAL'].meses[monthIndex] += amount
+        data['TOTAL'].acumulado += amount
+      }
+    })
+
+    return data
+  }, [transactions, typeCategories, months, selectedYear, type])
+
+  // Calcular totales por año para tarjetas de resumen
+  const yearTotals = useMemo(() => {
+    if (!transactions) return {}
+
+    const totals = {}
+    transactions.forEach(t => {
+      if (t.type !== type) return
+      const amount = parseFloat(t.amount) || 0
+      const tYear = new Date(t.date).getFullYear()
+      if (!totals[tYear]) totals[tYear] = 0
+      totals[tYear] += amount
+    })
+
+    return totals
+  }, [transactions, type])
+
+  // Obtener años disponibles
+  const availableYears = useMemo(() => {
+    if (!transactions) return []
+    const years = new Set()
+    transactions.forEach(t => {
+      if (t.type === type) {
+        years.add(new Date(t.date).getFullYear())
+      }
+    })
+    if (years.size === 0) years.add(new Date().getFullYear())
+    return Array.from(years).sort((a, b) => b - a)
+  }, [transactions, type])
+
+  // Configuración dinámica según tipo
+  const config = {
+    income: {
+      selectedColor: 'text-indigo-400',
+      unselectedColor: 'text-slate-400',
+      totalColor: 'text-indigo-400',
+      activeBg: 'bg-white/10'
+    },
+    expense: {
+      selectedColor: 'text-emerald-400',
+      unselectedColor: 'text-slate-400',
+      totalColor: 'text-emerald-400',
+      activeBg: 'bg-white/10'
+    }
+  }[type]
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-white">{title}</h1>
+          {subtitle && (
+            <p className="text-slate-400 mt-1">{subtitle}</p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-4 py-2">
+            <span className="text-xs font-semibold text-slate-500 uppercase">Año:</span>
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(Number(e.target.value))}
+              className="bg-transparent text-sm text-white focus:outline-none cursor-pointer"
+            >
+              {availableYears.map(year => (
+                <option key={year} value={year} className="bg-[#010101]">
+                  {year}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {availableYears.slice(0, 4).map((year) => (
+          <div
+            key={year}
+            className={`glass-card rounded-2xl p-6 border border-white/10 ${year === selectedYear ? config.activeBg : ''}`}
+          >
+            <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">
+              {year}
+            </p>
+            <p className={`text-2xl font-bold mt-1 ${year === selectedYear ? config.selectedColor : config.unselectedColor}`}>
+              {formatCurrency(yearTotals[year] || 0)}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* Data Table */}
+      <div className="glass-card rounded-2xl border border-white/10 overflow-hidden">
+        <div className="p-6 border-b border-white/10">
+          <h2 className="text-lg font-bold text-white">
+            Resumen {selectedYear}
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            {typeCategories.length} categorías | {months.length} meses con datos
+          </p>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-white/5">
+              <tr>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-slate-400 uppercase tracking-wider sticky left-0 bg-[#010101] min-w-[200px]">
+                  Categoría
+                </th>
+                {months.map((month, idx) => (
+                  <th
+                    key={idx}
+                    className="px-4 py-3 text-right text-xs font-semibold text-slate-400 uppercase tracking-wider min-w-[120px] whitespace-nowrap"
+                  >
+                    {month.label}
+                  </th>
+                ))}
+                <th className={`px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider min-w-[150px] whitespace-nowrap bg-white/5 ${config.totalColor}`}>
+                  Total {selectedYear}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {typeCategories.map((category) => {
+                const catData = categoryData[category]
+                if (!catData) return null
+
+                return (
+                  <tr
+                    key={category}
+                    className="hover:bg-white/5 transition-colors"
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap sticky left-0 bg-[#010101]">
+                      <span className="text-sm font-medium text-slate-300">
+                        {category}
+                      </span>
+                    </td>
+                    {months.map((_, colIdx) => {
+                      const value = catData.meses[colIdx] || 0
+                      return (
+                        <td key={colIdx} className="px-4 py-3 whitespace-nowrap text-right">
+                          <span className={`text-sm ${value === 0 ? 'text-slate-600' :
+                            value < 0 ? 'text-red-400 font-semibold' :
+                              'text-white font-semibold'
+                            }`}>
+                            {value === 0 ? '-' : formatCurrency(value)}
+                          </span>
+                        </td>
+                      )
+                    })}
+                    <td className="px-4 py-3 whitespace-nowrap text-right bg-white/5">
+                      <span className={`text-sm font-semibold ${catData.acumulado < 0 ? 'text-red-400' : config.selectedColor}`}>
+                        {catData.acumulado === 0 ? '-' : formatCurrency(catData.acumulado)}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+
+              {/* TOTAL ROW */}
+              <tr className="bg-white/10 font-bold">
+                <td className="px-4 py-3 whitespace-nowrap sticky left-0 bg-[#010101]">
+                  <span className="text-sm text-white">TOTAL</span>
+                </td>
+                {months.map((_, idx) => {
+                  const value = categoryData['TOTAL']?.meses[idx] || 0
+                  return (
+                    <td key={idx} className="px-4 py-3 whitespace-nowrap text-right">
+                      <span className={`text-sm ${value === 0 ? 'text-slate-600' :
+                        value < 0 ? 'text-red-400' :
+                          'text-white'
+                        }`}>
+                        {value === 0 ? '-' : formatCurrency(value)}
+                      </span>
+                    </td>
+                  )
+                })}
+                <td className="px-4 py-3 whitespace-nowrap text-right bg-white/5">
+                  <span className={`text-sm ${(categoryData['TOTAL']?.acumulado || 0) < 0 ? 'text-red-400' : config.selectedColor}`}>
+                    {(categoryData['TOTAL']?.acumulado || 0) === 0 ? '-' : formatCurrency(categoryData['TOTAL']?.acumulado || 0)}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default ResumenPage

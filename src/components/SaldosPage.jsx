@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { TrendingUp, TrendingDown, Wallet, Calendar, DollarSign } from 'lucide-react'
+import { formatCurrency, formatDateShort } from '../utils/format'
 
 const SaldosPage = ({ user, transactions }) => {
   const [saldos, setSaldos] = useState([])
@@ -91,25 +92,7 @@ const SaldosPage = ({ user, transactions }) => {
     diasConMovimientos: filteredSaldos.length
   }
 
-  // Format currency
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('es-PE', {
-      style: 'currency',
-      currency: 'PEN',
-      minimumFractionDigits: 2
-    }).format(amount)
-  }
-
-  // Format date - dd/mm/aaaa
-  const formatDate = (dateStr) => {
-    const date = new Date(dateStr + 'T00:00:00')
-    const day = String(date.getDate()).padStart(2, '0')
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const year = date.getFullYear()
-    return `${day}/${month}/${year}`
-  }
-
-  // Get month options
+  // Filter by month
   const getMonthOptions = () => {
     const months = new Set()
     saldos.forEach(s => {
@@ -276,7 +259,7 @@ const SaldosPage = ({ user, transactions }) => {
                             'bg-purple-500'
                           }`} />
                         <span className="text-sm font-medium text-white">
-                          {formatDate(saldo.fecha)}
+                          {formatDateShort(saldo.fecha)}
                         </span>
                       </div>
                     </td>

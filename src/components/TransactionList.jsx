@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Edit3, Trash2, ArrowUpCircle, ArrowDownCircle, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
+import { calculateTotals } from '../utils/finance'
+import { sortTransactions } from '../utils/sort'
 
 const TransactionList = ({ transactions, onDelete, onEdit }) => {
   const [currentPage, setCurrentPage] = useState(1)
@@ -11,13 +13,15 @@ const TransactionList = ({ transactions, onDelete, onEdit }) => {
     setCurrentPage(1)
   }, [transactions])
 
-  // Calculate totals
-  const totalIncome = transactions.filter(t => t.type === 'income').reduce((sum, t) => sum + t.amount, 0)
-  const totalExpense = transactions.filter(t => t.type === 'expense').reduce((sum, t) => sum + t.amount, 0)
-  const netBalance = totalIncome - totalExpense
+  // Calculate totals using shared utility
+  const { income: totalIncome, expense: totalExpense, balance: netBalance } = useMemo(() => {
+    return calculateTotals(transactions)
+  }, [transactions])
 
-  // Sort transactions by date (newest first)
-  const sortedTransactions = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date))
+  // Sort transactions by date (newest first) using shared utility
+  const sortedTransactions = useMemo(() => {
+    return sortTransactions(transactions, 'newest')
+  }, [transactions])
 
   // Pagination
   const totalPages = Math.ceil(sortedTransactions.length / itemsPerPage)

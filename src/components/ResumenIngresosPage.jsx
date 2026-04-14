@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { formatCurrency } from '../utils/format'
 
 const ResumenIngresosPage = ({ transactions, categories }) => {
   const [selectedYear, setSelectedYear] = useState(() => {
@@ -166,16 +167,6 @@ const ResumenIngresosPage = ({ transactions, categories }) => {
     if (years.size === 0) years.add(new Date().getFullYear())
     return Array.from(years).sort((a, b) => b - a)
   }, [transactions])
-
-  // Format currency
-  const formatCurrency = (amount) => {
-    if (amount === 0 || amount === null || amount === undefined || isNaN(amount)) return '-'
-    return new Intl.NumberFormat('es-PE', {
-      style: 'currency',
-      currency: 'PEN',
-      minimumFractionDigits: 2
-    }).format(amount)
-  }
 
   return (
     <div className="space-y-6">
