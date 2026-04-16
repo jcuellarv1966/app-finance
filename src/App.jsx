@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from './lib/supabaseClient'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
@@ -120,6 +120,24 @@ function App() {
   const [user, setUser] = useState(null)
   const [userProfile, setUserProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadingError, setLoadingError] = useState(null)
+
+  // Track which userId data has already been loaded to prevent duplicate loads
+  const loadedUserIdRef = useRef(null)
+  const isLoadingRef = useRef(false)
+
+  // Add timeout for loading state
+  useEffect(() => {
+    if (loading) {
+      const timeout = setTimeout(() => {
+        console.warn('[App] Loading timeout - forcing load complete')
+        setLoading(false)
+        setLoadingError('Tiempo de espera agotado. Verifica tu conexión.')
+      }, 30000) // 30 second timeout
+
+      return () => clearTimeout(timeout)
+    }
+  }, [loading])
 
   // Check active session on mount
   useEffect(() => {
@@ -128,7 +146,7 @@ function App() {
     const initializeAuth = async () => {
       const { data: { session } } = await supabase.auth.getSession()
       const initialUser = session?.user ?? null
-      
+
       if (isMounted) {
         setUser(initialUser)
         if (initialUser) {
@@ -164,6 +182,7 @@ function App() {
 
       if (isMounted) {
         setUserProfile({ full_name: fullName, email: currentUser.email })
+        setLoading(false) // IMPORTANT: Set loading to false after auth is complete
         console.log('[Auth] User loaded, full_name:', fullName)
       }
     }
@@ -178,6 +197,7 @@ function App() {
         setUser(currentUser)
         if (currentUser) {
           await fetchUserProfile(currentUser)
+          // setLoading is set in fetchUserProfile after profile is loaded
         } else {
           setUserProfile(null)
           setLoading(false)
@@ -196,11 +216,20 @@ function App() {
   const [isDataLoading, setIsDataLoading] = useState(false)
 
   useEffect(() => {
-    if (user && !isDataLoading) {
-      console.log('[App] User logged in, loading data for:', user.email)
-      loadData()
-    } else if (!user) {
+    if (user) {
+      // Only load if we haven't already loaded data for this specific user AND not currently loading
+      if (loadedUserIdRef.current !== user.id && !isLoadingRef.current) {
+        console.log('[App] User logged in, loading data for:', user.email)
+        loadData()
+      } else if (isLoadingRef.current) {
+        console.log('[App] Data load already in progress, skipping duplicate for:', user.email)
+      } else {
+        console.log('[App] Data already loaded for user, skipping:', user.email)
+      }
+    } else {
       console.log('[App] No user, clearing data')
+      loadedUserIdRef.current = null
+      isLoadingRef.current = false
       setState({ transactions: [], categories: DEFAULT_CATEGORIES, pendingConfirmations: [] })
       setLoading(false)
       setIsDataLoading(false)
@@ -224,13 +253,17 @@ function App() {
       return
     }
 
-    // Prevent double loading
-    if (isDataLoading) {
-      console.warn('[Data] Already loading, skipping')
+    // Guard against concurrent calls
+    if (isLoadingRef.current) {
+      console.warn('[Data] Load already in progress, ignoring duplicate call')
       return
     }
 
-    console.log('[Data] Loading data for user:', user.id)
+    // Capture the user.id at the start so we can mark it as loaded even if user state changes
+    const currentUserId = user.id
+
+    console.log('[Data] Loading data for user:', currentUserId)
+    isLoadingRef.current = true
     setIsDataLoading(true)
     setLoading(true)
 
@@ -241,7 +274,7 @@ function App() {
       const { data: categoriesData, error: categoriesError } = await supabase
         .from('categories')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', currentUserId)
 
       if (categoriesError) {
         console.error('[Data] Categories error:', categoriesError.message)
@@ -259,8 +292,8 @@ function App() {
         if (missingExpense.length > 0 || missingIncome.length > 0) {
           console.log('[Data] Auto-sync:', missingExpense.length, 'expense,', missingIncome.length, 'income categories')
           const toInsert = [
-            ...missingExpense.map(name => ({ user_id: user.id, name, type: 'expense' })),
-            ...missingIncome.map(name => ({ user_id: user.id, name, type: 'income' }))
+            ...missingExpense.map(name => ({ user_id: currentUserId, name, type: 'expense' })),
+            ...missingIncome.map(name => ({ user_id: currentUserId, name, type: 'income' }))
           ]
           supabase.from('categories').upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
             .then(({ error }) => { if (error) console.warn('[Data] Auto-insert warning:', error.message) })
@@ -278,13 +311,13 @@ function App() {
       const allTransactions = []
       let hasMore = true
       let rangeStart = 0
-      const batchSize = 1000 // Increased batch size for efficiency
+      const batchSize = 1000
 
       while (hasMore) {
         const { data: batchData, error: batchError } = await supabase
           .from('transactions')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', currentUserId)
           .order('date', { ascending: false })
           .range(rangeStart, rangeStart + batchSize - 1)
 
@@ -295,7 +328,7 @@ function App() {
 
         if (batchData && batchData.length > 0) {
           allTransactions.push(...batchData)
-          
+
           // Update state incrementally
           setState(prev => ({ ...prev, transactions: [...allTransactions] }))
 
@@ -310,9 +343,12 @@ function App() {
       }
 
       console.log('[Data] Total transactions loaded:', allTransactions.length)
+      // Mark this user's data as loaded so subsequent SIGNED_IN events don't re-fetch
+      loadedUserIdRef.current = currentUserId
     } catch (err) {
       console.error('[Data] Unexpected error:', err.message)
     } finally {
+      isLoadingRef.current = false
       setLoading(false)
       setIsDataLoading(false)
       console.log('[Data] Data loading complete')
@@ -329,7 +365,7 @@ function App() {
     }
 
     console.log('[Login] Success:', data.user.email)
-    setUser(data.user)
+    // Note: onAuthStateChange will handle setting the user state
     return { success: true }
   }
 
@@ -597,6 +633,17 @@ function App() {
               : 'Cargando...'
             }
           </p>
+          {loadingError && (
+            <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl">
+              <p className="text-red-400 text-sm">{loadingError}</p>
+              <button
+                onClick={() => { setLoadingError(null); setLoading(true); }}
+                className="mt-2 text-xs text-accent-primary hover:underline"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
         </div>
       </div>
     )

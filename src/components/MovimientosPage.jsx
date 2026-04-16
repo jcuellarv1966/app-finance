@@ -341,7 +341,7 @@ const MovimientosPage = () => {
   const totales = useMemo(() => {
     const cargos = filtered.filter(m => m.tipo_transaccion === 'Cargo').reduce((sum, m) => sum + (m.monto || 0), 0)
     const abonos = filtered.filter(m => m.tipo_transaccion === 'Abono').reduce((sum, m) => sum + (m.monto || 0), 0)
-    return { cargos, abonos, neto: cargos - abonos }
+    return { cargos, abonos, neto: abonos - cargos }
   }, [filtered])
 
   // Calcular saldo acumulado para cada movimiento (igual que Excel)
@@ -353,21 +353,24 @@ const MovimientosPage = () => {
       return dateA - dateB || a.created_at.localeCompare(b.created_at)
     })
 
-    let saldoAcumulado = 0
-    const movimientosConSaldoCalc = sorted.map(m => {
-      const esCargo = m.tipo_transaccion === 'Cargo'
+    let lastSaldo = 0
+    const movimientosConSaldoCalc = sorted.map((m, index) => {
+      const isAbono = m.tipo_transaccion === 'Abono'
       const monto = m.monto || 0
 
-      // Fórmula del Excel: Saldo_actual = Saldo_anterior + Cargos - Abonos
-      if (esCargo) {
-        saldoAcumulado += monto
+      let currentSaldo
+      if (index === 0) {
+        // Base: Para el primer registro (más antiguo), usamos su saldo_contable guardado
+        currentSaldo = m.saldo_contable || (isAbono ? monto : -monto)
       } else {
-        saldoAcumulado -= monto
+        // Recursivo (a partir del segundo): Saldo Anterior + Abono o - Cargo
+        currentSaldo = lastSaldo + (isAbono ? monto : -monto)
       }
 
+      lastSaldo = currentSaldo
       return {
         ...m,
-        saldo_calculado: Math.round(saldoAcumulado * 100) / 100 // Redondear a 2 decimales
+        saldo_calculado: Math.round(currentSaldo * 100) / 100
       }
     })
 
@@ -406,7 +409,11 @@ const MovimientosPage = () => {
 
       if (valA < valB) return sortDirection === 'asc' ? -1 : 1
       if (valA > valB) return sortDirection === 'asc' ? 1 : -1
-      return 0
+      
+      // Tiebreaker para orden cronológico estricto (especialmente para misma fecha)
+      const tieA = a.created_at || ''
+      const tieB = b.created_at || ''
+      return sortDirection === 'asc' ? tieA.localeCompare(tieB) : tieB.localeCompare(tieA)
     })
 
     // Paginación
@@ -553,7 +560,12 @@ const MovimientosPage = () => {
           .from('finance_transactions')
           .update(movData)
           .eq('id', editingMovimiento.id)
-          .select()
+          .select(`
+            *,
+            entidades_financieras (
+              id, entidad, tipo_cuenta, numero_cuenta, tipo_moneda
+            )
+          `)
           .single()
 
         if (error) {
@@ -579,7 +591,12 @@ const MovimientosPage = () => {
         const { data: created, error } = await supabase
           .from('finance_transactions')
           .insert([movData])
-          .select()
+          .select(`
+            *,
+            entidades_financieras (
+              id, entidad, tipo_cuenta, numero_cuenta, tipo_moneda
+            )
+          `)
           .single()
 
         if (error) {

@@ -81,14 +81,16 @@ const SaldosPage = ({ user, transactions }) => {
     calculateSaldos()
   }, [user, transactions])
 
-  // Filter by month
-  const filteredSaldos = saldos.filter(s => s.fecha.startsWith(selectedMonth))
+  // Filter by month and sort most recent first
+  const filteredSaldos = saldos
+    .filter(s => s.fecha.startsWith(selectedMonth))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
 
   // Calculate summary
   const summary = {
     totalIngresos: filteredSaldos.reduce((sum, s) => sum + s.ingresos, 0),
     totalEgresos: filteredSaldos.reduce((sum, s) => sum + s.egresos, 0),
-    saldoFinal: filteredSaldos.length > 0 ? filteredSaldos[filteredSaldos.length - 1].saldo_acumulado : 0,
+    saldoFinal: filteredSaldos.length > 0 ? filteredSaldos[0].saldo_acumulado : 0,
     diasConMovimientos: filteredSaldos.length
   }
 

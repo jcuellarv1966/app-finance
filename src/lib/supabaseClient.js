@@ -18,39 +18,50 @@ const fetchWithTimeout = (url, options = {}) => {
     return fetch(url, options)
   }
 
-  // Increased timeout to 30s for data queries
-  const timeoutMs = 30000
+  // 20s timeout for data queries
+  const timeoutMs = 20000
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const timeoutId = setTimeout(() => {
+    console.warn('[Supabase] Request timeout after', timeoutMs, 'ms:', url)
+    controller.abort()
+  }, timeoutMs)
+
+  // Merge with any existing signal from options
+  const { signal: existingSignal, ...restOptions } = options
+  if (existingSignal) {
+    existingSignal.addEventListener('abort', () => controller.abort())
+  }
 
   return fetch(url, {
-    ...options,
+    ...restOptions,
     signal: controller.signal,
   }).finally(() => clearTimeout(timeoutId))
 }
 
-// Custom localStorage to avoid NavigatorLock issues
+// Use sessionStorage to avoid NavigatorLock contention between tabs/React Strict Mode
 const localStore = {
   getItem: (key) => {
     try {
-      return localStorage.getItem(key)
+      return sessionStorage.getItem(key) ?? localStorage.getItem(key)
     } catch (e) {
-      console.warn('[Supabase] localStorage read error:', e)
+      console.warn('[Supabase] storage read error:', e)
       return null
     }
   },
   setItem: (key, value) => {
     try {
+      sessionStorage.setItem(key, value)
       localStorage.setItem(key, value)
     } catch (e) {
-      console.warn('[Supabase] localStorage write error:', e)
+      console.warn('[Supabase] storage write error:', e)
     }
   },
   removeItem: (key) => {
     try {
+      sessionStorage.removeItem(key)
       localStorage.removeItem(key)
     } catch (e) {
-      console.warn('[Supabase] localStorage remove error:', e)
+      console.warn('[Supabase] storage remove error:', e)
     }
   }
 }
