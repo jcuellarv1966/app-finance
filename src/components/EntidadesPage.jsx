@@ -22,7 +22,7 @@ const formatCurrency = (amount, currency = 'PEN') => {
 }
 
 // Modal para agregar/editar entidad financiera
-const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
+const EntidadModal = ({ isOpen, onClose, onSubmit, initialData, saving }) => {
   const [formData, setFormData] = useState({
     entidad: '',
     tipo_cuenta: 'Ahorros',
@@ -134,7 +134,7 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
   }
 
   const isFormValid = () => {
-    const isValid = Boolean(
+    return Boolean(
       formData.entidad &&
       formData.entidad.trim() &&
       formData.tipo_cuenta &&
@@ -146,8 +146,6 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
       !isNaN(parseFloat(formData.monto_inicial)) &&
       formData.fecha_apertura
     )
-    console.log('[EntidadModal] isFormValid:', isValid)
-    return isValid
   }
 
   return (
@@ -334,12 +332,22 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData }) => {
             </button>
             <button
               type="submit"
-              className={`flex-1 py-2.5 sm:py-3 px-4 rounded-xl font-bold transition-all shadow-lg text-sm ${isFormValid()
+              disabled={saving || !isFormValid()}
+              className={`flex-1 py-2.5 sm:py-3 px-4 rounded-xl font-bold transition-all shadow-lg text-sm ${isFormValid() && !saving
                 ? 'bg-accent-primary text-white hover:bg-accent-secondary shadow-indigo-500/20'
                 : 'bg-accent-primary/50 text-white/70 cursor-not-allowed shadow-none'
                 }`}
             >
-              {isFormValid() ? 'Guardar Cuenta' : 'Complete los campos requeridos'}
+              {saving ? (
+                <div className="flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Guardando...
+                </div>
+              ) : isFormValid() ? (
+                'Guardar Cuenta'
+              ) : (
+                'Complete los campos requeridos'
+              )}
             </button>
           </div>
         </form>
@@ -355,6 +363,7 @@ const EntidadesPage = ({ user }) => {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEntidad, setEditingEntidad] = useState(null)
   const [transactions, setTransactions] = useState([])
+  const [saving, setSaving] = useState(false)
 
   // Cargar entidades y transacciones desde Supabase
   useEffect(() => {
@@ -367,17 +376,13 @@ const EntidadesPage = ({ user }) => {
       try {
         console.log('[Entidades] Cargando entidades para usuario:', user.id)
 
-        // Cargar entidades
         const queryPromise = supabase
           .from('entidades_financieras')
           .select('*')
           .eq('user_id', user.id)
           .order('fecha_apertura', { ascending: false })
 
-        const { data, error } = await Promise.race([
-          queryPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando entidades')), 30000))
-        ])
+        const { data, error } = await queryPromise
 
         if (error) {
           console.error('[Entidades] Error cargando:', error)
@@ -387,17 +392,12 @@ const EntidadesPage = ({ user }) => {
           console.log('[Entidades] Entidades cargadas:', data.length)
         }
 
-        // Cargar transacciones para calcular saldos contables
-        console.log('[Entidades] Cargando transacciones para calcular saldos...')
         const txPromise = supabase
           .from('finance_transactions')
           .select('entidad_id, tipo_transaccion, monto')
           .eq('user_id', user.id)
 
-        const { data: txData, error: txError } = await Promise.race([
-          txPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout cargando transacciones')), 30000))
-        ])
+        const { data: txData, error: txError } = await txPromise
 
         if (txError) {
           console.error('[Entidades] Error cargando transacciones:', txError)
@@ -453,6 +453,10 @@ const EntidadesPage = ({ user }) => {
       return
     }
 
+    if (saving) return
+
+    setSaving(true)
+
     try {
       console.log('[Entidades] Usuario autenticado:', user.id)
 
@@ -481,10 +485,7 @@ const EntidadesPage = ({ user }) => {
           .select()
           .single()
 
-        const { data: updated, error } = await Promise.race([
-          updatePromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout actualizando')), 30000))
-        ])
+        const { data: updated, error } = await updatePromise
 
         if (error) {
           console.error('[Entidades] Error actualizando:', error)
@@ -502,10 +503,7 @@ const EntidadesPage = ({ user }) => {
           .select()
           .single()
 
-        const { data: created, error } = await Promise.race([
-          insertPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout creando')), 30000))
-        ])
+        const { data: created, error } = await insertPromise
 
         if (error) {
           console.error('[Entidades] Error creando:', error)
@@ -532,10 +530,7 @@ const EntidadesPage = ({ user }) => {
               categoria: 'Deposito Inicial'
             }])
 
-          const { error: movError } = await Promise.race([
-            movPromise,
-            new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout registrando movimiento')), 30000))
-          ])
+          const { error: movError } = await movPromise
 
           if (movError) {
             console.error('[Entidades] Error registrando movimiento inicial:', movError)
@@ -561,6 +556,8 @@ const EntidadesPage = ({ user }) => {
     } catch (err) {
       console.error('[Entidades] ❌ Error:', err)
       alert('Error inesperado: ' + err.message)
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -796,6 +793,7 @@ const EntidadesPage = ({ user }) => {
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSubmit}
         initialData={editingEntidad}
+        saving={saving}
       />
     </div>
   )

@@ -18,8 +18,8 @@ const fetchWithTimeout = (url, options = {}) => {
     return fetch(url, options)
   }
 
-  // 20s timeout for data queries
-  const timeoutMs = 20000
+  // 30s timeout for data queries
+  const timeoutMs = 30000
   const controller = new AbortController()
   const timeoutId = setTimeout(() => {
     console.warn('[Supabase] Request timeout after', timeoutMs, 'ms:', url)
