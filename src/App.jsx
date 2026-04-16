@@ -268,90 +268,102 @@ function App() {
     setLoading(true)
 
     try {
-      // ── CATEGORÍAS ─────────────────────────────────────────────────────
-      console.log('[Data] Loading categories...')
+      const startTime = Date.now()
+      console.log(`[Data] 🚀 Starting parallel load for user: ${currentUserId}`)
 
-      const { data: categoriesData, error: categoriesError } = await supabase
+      // 1. Parallelize initial critical data
+      const categoriesPromise = supabase
         .from('categories')
         .select('*')
         .eq('user_id', currentUserId)
 
-      if (categoriesError) {
-        console.error('[Data] Categories error:', categoriesError.message)
+      const firstBatchPromise = supabase
+        .from('transactions')
+        .select('*')
+        .eq('user_id', currentUserId)
+        .order('date', { ascending: false })
+        .range(0, 999)
+
+      const [catResult, batchResult] = await Promise.all([
+        categoriesPromise,
+        firstBatchPromise
+      ])
+
+      // ── Process Categories ──────────────────────────────────────────
+      if (catResult.error) {
+        console.error('[Data] ❌ Categories error:', catResult.error.message)
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       } else {
-        console.log('[Data] Categories loaded from DB:', categoriesData?.length || 0)
+        const categoriesData = catResult.data || []
+        console.log(`[Data] ✅ Categories loaded: ${categoriesData.length}`)
 
-        const dbExpenseNames = (categoriesData || []).filter(c => c.type === 'expense').map(c => c.name)
-        const dbIncomeNames = (categoriesData || []).filter(c => c.type === 'income').map(c => c.name)
+        const dbExpenseNames = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
+        const dbIncomeNames = categoriesData.filter(c => c.type === 'income').map(c => c.name)
 
-        // AUTO-SYNC: Detectar categorías faltantes
-        const missingExpense = DEFAULT_CATEGORIES.expense.filter(name => !dbExpenseNames.includes(name))
-        const missingIncome = DEFAULT_CATEGORIES.income.filter(name => !dbIncomeNames.includes(name))
-
-        if (missingExpense.length > 0 || missingIncome.length > 0) {
-          console.log('[Data] Auto-sync:', missingExpense.length, 'expense,', missingIncome.length, 'income categories')
-          const toInsert = [
-            ...missingExpense.map(name => ({ user_id: currentUserId, name, type: 'expense' })),
-            ...missingIncome.map(name => ({ user_id: currentUserId, name, type: 'income' }))
-          ]
-          supabase.from('categories').upsert(toInsert, { onConflict: 'user_id,name,type', ignoreDuplicates: true })
-            .then(({ error }) => { if (error) console.warn('[Data] Auto-insert warning:', error.message) })
-        }
-
+        // Sync with defaults
         const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
         const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
 
         setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
       }
 
-      // ── TRANSACCIONES ──────────────────────────────────────────────────
-      console.log('[Data] Loading transactions...')
-
+      // ── Process Transactions ────────────────────────────────────────
       const allTransactions = []
-      let hasMore = true
-      let rangeStart = 0
-      const batchSize = 1000
+      if (batchResult.error) {
+        console.error('[Data] ❌ Transactions first batch error:', batchResult.error.message)
+      } else {
+        const batchData = batchResult.data || []
+        allTransactions.push(...batchData)
+        console.log(`[Data] 📥 First batch loaded: ${batchData.length}`)
 
-      while (hasMore) {
-        const { data: batchData, error: batchError } = await supabase
-          .from('transactions')
-          .select('*')
-          .eq('user_id', currentUserId)
-          .order('date', { ascending: false })
-          .range(rangeStart, rangeStart + batchSize - 1)
+        // Update state with first batch immediately
+        setState(prev => ({ ...prev, transactions: [...allTransactions] }))
 
-        if (batchError) {
-          console.error('[Data] Transactions batch error:', batchError.message)
-          break
-        }
+        // 2. Load the rest if needed
+        if (batchData.length === 1000) {
+          let hasMore = true
+          let rangeStart = 1000
+          const batchSize = 1000
 
-        if (batchData && batchData.length > 0) {
-          allTransactions.push(...batchData)
+          while (hasMore) {
+            console.log(`[Data] 📥 Loading more transactions (${rangeStart}...)`)
+            const { data: moreData, error: moreError } = await supabase
+              .from('transactions')
+              .select('*')
+              .eq('user_id', currentUserId)
+              .order('date', { ascending: false })
+              .range(rangeStart, rangeStart + batchSize - 1)
 
-          // Update state incrementally
-          setState(prev => ({ ...prev, transactions: [...allTransactions] }))
+            if (moreError) {
+              console.error('[Data] ❌ Batch error:', moreError.message)
+              break
+            }
 
-          if (batchData.length < batchSize) {
-            hasMore = false
-          } else {
-            rangeStart += batchSize
+            if (moreData && moreData.length > 0) {
+              allTransactions.push(...moreData)
+              setState(prev => ({ ...prev, transactions: [...allTransactions] }))
+
+              if (moreData.length < batchSize) {
+                hasMore = false
+              } else {
+                rangeStart += batchSize
+              }
+            } else {
+              hasMore = false
+            }
           }
-        } else {
-          hasMore = false
         }
       }
 
-      console.log('[Data] Total transactions loaded:', allTransactions.length)
-      // Mark this user's data as loaded so subsequent SIGNED_IN events don't re-fetch
+      const totalTime = ((Date.now() - startTime) / 1000).toFixed(2)
+      console.log(`[Data] ✨ Load complete in ${totalTime}s. Total transactions: ${allTransactions.length}`)
       loadedUserIdRef.current = currentUserId
     } catch (err) {
-      console.error('[Data] Unexpected error:', err.message)
+      console.error('[Data] ❌ Critical load error:', err.message)
     } finally {
       isLoadingRef.current = false
       setLoading(false)
       setIsDataLoading(false)
-      console.log('[Data] Data loading complete')
     }
   }
 
