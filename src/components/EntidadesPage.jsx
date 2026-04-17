@@ -374,36 +374,45 @@ const EntidadesPage = ({ user }) => {
       }
 
       try {
-        console.log('[Entidades] Cargando entidades para usuario:', user.id)
+        console.log('[Entidades] 🏃 Iniciando carga para usuario:', user.id)
+        const loadStart = Date.now()
 
         const queryPromise = supabase
           .from('entidades_financieras')
           .select('*')
           .eq('user_id', user.id)
           .order('fecha_apertura', { ascending: false })
+          .then(res => {
+            console.log(`[Entidades] ✅ Fetch entidades terminado en ${Date.now() - loadStart}ms`)
+            return res
+          })
 
         const { data, error } = await queryPromise
 
         if (error) {
-          console.error('[Entidades] Error cargando:', error)
+          console.error('[Entidades] ❌ Error cargando entidades:', error)
           alert('Error al cargar entidades: ' + error.message)
         } else {
           setEntidades(data || [])
-          console.log('[Entidades] Entidades cargadas:', data.length)
+          console.log('[Entidades] 🏁 Entidades procesadas:', data.length)
         }
 
         const txPromise = supabase
           .from('finance_transactions')
           .select('entidad_id, tipo_transaccion, monto')
           .eq('user_id', user.id)
+          .then(res => {
+            console.log(`[Entidades] ✅ Fetch transacciones terminado en ${Date.now() - loadStart}ms`)
+            return res
+          })
 
         const { data: txData, error: txError } = await txPromise
 
         if (txError) {
-          console.error('[Entidades] Error cargando transacciones:', txError)
+          console.error('[Entidades] ❌ Error cargando transacciones:', txError)
         } else {
           setTransactions(txData || [])
-          console.log('[Entidades] Transacciones cargadas:', txData?.length || 0)
+          console.log('[Entidades] 🏁 Transacciones procesadas:', txData?.length || 0)
         }
       } catch (err) {
         console.error('[Entidades] Error:', err)

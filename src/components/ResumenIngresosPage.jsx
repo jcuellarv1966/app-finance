@@ -254,7 +254,7 @@ const ResumenIngresosPage = ({ transactions, categories }) => {
 
                 return (
                   <tr
-                    key={category}
+                    key={`income-${category}`}
                     className="hover:bg-white/5 transition-colors"
                   >
                     <td className="px-4 py-3 whitespace-nowrap sticky left-0 bg-[#010101]">

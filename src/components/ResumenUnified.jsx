@@ -246,13 +246,13 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {typeCategories.map((category) => {
+              {[...new Set(typeCategories)].map((category) => {
                 const catData = categoryData[category]
                 if (!catData) return null
 
                 return (
                   <tr
-                    key={category}
+                    key={`${type}-${category}`}
                     className="hover:bg-white/5 transition-colors"
                   >
                     <td className="px-4 py-3 whitespace-nowrap sticky left-0 bg-[#010101]">

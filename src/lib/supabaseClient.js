@@ -8,21 +8,33 @@ if (!supabaseUrl || !supabaseAnonKey) {
   console.error('[Supabase] Missing configuration. Check .env.local file.')
 }
 
-console.log('[Supabase] Initializing client with URL:', supabaseUrl)
-
-// Custom fetch with timeout for REST API calls, but NO timeout for auth requests
+// Custom fetch with timeout for REST API calls
+let requestCount = 0
 const fetchWithTimeout = (url, options = {}) => {
-  const isAuthRequest = url.includes('/auth/v1/') || url.includes('/token') || url.includes('/user')
+  const requestId = ++requestCount
+  const urlStr = String(url)
+  const isAuthRequest = urlStr.includes('/auth/v1/') || urlStr.includes('/token') || urlStr.includes('/user')
+
+  console.log(`[Supabase #${requestId}] 🚀 [${isAuthRequest ? 'AUTH' : 'DATA'}] Fetch starting:`, urlStr)
 
   if (isAuthRequest) {
+    const startTime = Date.now()
     return fetch(url, options)
+      .then(res => {
+        console.log(`[Supabase #${requestId}] ✅ AUTH Response (${res.status}) in ${Date.now() - startTime}ms`)
+        return res
+      })
+      .catch(err => {
+        console.error(`[Supabase #${requestId}] ❌ AUTH Error:`, err.message)
+        throw err
+      })
   }
 
   // 30s timeout for data queries
   const timeoutMs = 30000
   const controller = new AbortController()
   const timeoutId = setTimeout(() => {
-    console.warn('[Supabase] Request timeout after', timeoutMs, 'ms:', url)
+    console.warn(`[Supabase #${requestId}] 🚨 DATA Request timeout after ${timeoutMs}ms:`, urlStr)
     controller.abort()
   }, timeoutMs)
 
@@ -32,10 +44,26 @@ const fetchWithTimeout = (url, options = {}) => {
     existingSignal.addEventListener('abort', () => controller.abort())
   }
 
+  const startTime = Date.now()
   return fetch(url, {
     ...restOptions,
     signal: controller.signal,
-  }).finally(() => clearTimeout(timeoutId))
+  })
+    .then(async (response) => {
+      const duration = Date.now() - startTime
+      console.log(`[Supabase #${requestId}] ✅ DATA Response (${response.status}) in ${duration}ms`)
+      return response
+    })
+    .catch((error) => {
+      const duration = Date.now() - startTime
+      if (error.name === 'AbortError') {
+        console.error(`[Supabase #${requestId}] ❌ DATA Aborted after ${duration}ms`)
+      } else {
+        console.error(`[Supabase #${requestId}] ❌ DATA Error after ${duration}ms:`, error.message)
+      }
+      throw error
+    })
+    .finally(() => clearTimeout(timeoutId))
 }
 
 // Use sessionStorage to avoid NavigatorLock contention between tabs/React Strict Mode
@@ -66,16 +94,59 @@ const localStore = {
   }
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: false,
-    storage: localStore,
-    // Usar sessionStorage para evitar conflictos entre tabs
-    storageKey: 'sb-app-finance-auth-token',
-  },
-  global: {
+// Singleton instance to prevent multiple GoTrue instances and Navigator Lock conflicts
+let supabaseInstance
+
+const getProxiedClient = (client) => {
+  return new Proxy(client, {
+    get(target, prop) {
+      if (prop === 'from') {
+        return (table) => {
+          console.log(`[Supabase] 📡 Initiating query on table: ${table}`)
+          return target.from(table)
+        }
+      }
+      return target[prop]
+    }
+  })
+}
+
+if (import.meta.env.DEV) {
+  if (!window.__supabaseInstance) {
+    console.log('[Supabase] 🛠️ Creating new singleton client instance (DEV)')
+    const client = createClient(supabaseUrl, supabaseAnonKey, {
+      fetch: fetchWithTimeout,
+      global: {
+        fetch: fetchWithTimeout,
+      },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: false,
+        storage: localStore,
+        storageKey: 'sb-app-finance-auth-v6',
+      },
+    })
+    window.__supabaseInstance = getProxiedClient(client)
+  } else {
+    console.log('[Supabase] ♻️ Reusing singleton instance (DEV)')
+  }
+  supabaseInstance = window.__supabaseInstance
+} else {
+  const client = createClient(supabaseUrl, supabaseAnonKey, {
     fetch: fetchWithTimeout,
-  },
-})
+    global: {
+      fetch: fetchWithTimeout,
+    },
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+      storage: localStore,
+      storageKey: 'sb-app-finance-auth-v6',
+    },
+  })
+  supabaseInstance = getProxiedClient(client)
+}
+
+export const supabase = supabaseInstance

@@ -116,7 +116,7 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
                 required
               >
                 {categories[formData.type].map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={`${formData.type}-${cat}`} value={cat}>{cat}</option>
                 ))}
               </select>
             </div>

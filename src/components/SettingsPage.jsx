@@ -193,7 +193,7 @@ const SettingsPage = ({ state, setState, darkMode, setDarkMode }) => {
                   
                   <div className="flex flex-wrap gap-2">
                     {state.categories[type].map(cat => (
-                      <span key={cat} className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-sm text-slate-300 group">
+                      <span key={`${type}-${cat}`} className="flex items-center gap-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg text-sm text-slate-300 group">
                         {cat}
                         <button 
                           onClick={() => deleteCategory(type, cat)}

@@ -133,7 +133,7 @@ function App() {
         console.warn('[App] Loading timeout - forcing load complete')
         setLoading(false)
         setLoadingError('Tiempo de espera agotado. Verifica tu conexión.')
-      }, 30000) // 30 second timeout
+      }, 35000) // 35 second timeout (slightly longer than fetch timeout to catch its error first)
 
       return () => clearTimeout(timeout)
     }
@@ -269,25 +269,43 @@ function App() {
 
     try {
       const startTime = Date.now()
-      console.log(`[Data] 🚀 Starting parallel load for user: ${currentUserId}`)
+      console.log(`[Data] 🚀 Loading data for user: ${currentUserId}`)
+      const queryStart = Date.now()
 
-      // 1. Parallelize initial critical data
-      const categoriesPromise = supabase
+      // Force session resolution to ensure GoTrue isn't locked internally BEFORE making queries
+      console.log('[Data] 🔐 Verifying active session lock...')
+      await supabase.auth.getSession()
+      console.log('[Data] 🔓 Session verified, proceeding to queries')
+
+      // 1. Fetch Categories
+      console.log('[Data] 🏃 Fetching categories...')
+      const catResultPromise = supabase
         .from('categories')
         .select('*')
         .eq('user_id', currentUserId)
+        .then(res => {
+          console.log(`[Data] ✅ Categories fetch finished in ${Date.now() - queryStart}ms`)
+          return res
+        })
 
-      const firstBatchPromise = supabase
+      // 2. Fetch Transactions (Initial Batch)
+      console.log('[Data] 🏃 Fetching transactions...')
+      const transResultPromise = supabase
         .from('transactions')
         .select('*')
         .eq('user_id', currentUserId)
         .order('date', { ascending: false })
         .range(0, 999)
+        .then(res => {
+          console.log(`[Data] ✅ Transactions fetch finished in ${Date.now() - queryStart}ms`)
+          return res
+        })
 
       const [catResult, batchResult] = await Promise.all([
-        categoriesPromise,
-        firstBatchPromise
+        catResultPromise,
+        transResultPromise
       ])
+      console.log(`[Data] 🏁 All parallel fetches completed in ${Date.now() - queryStart}ms`)
 
       // ── Process Categories ──────────────────────────────────────────
       if (catResult.error) {
@@ -295,14 +313,12 @@ function App() {
         setState(prev => ({ ...prev, categories: DEFAULT_CATEGORIES }))
       } else {
         const categoriesData = catResult.data || []
-        console.log(`[Data] ✅ Categories loaded: ${categoriesData.length}`)
+        const dbExpenseNames = categoriesData.filter(c => c.type === 'expense').map(c => c.name.trim())
+        const dbIncomeNames = categoriesData.filter(c => c.type === 'income').map(c => c.name.trim())
 
-        const dbExpenseNames = categoriesData.filter(c => c.type === 'expense').map(c => c.name)
-        const dbIncomeNames = categoriesData.filter(c => c.type === 'income').map(c => c.name)
-
-        // Sync with defaults
-        const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense, ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
-        const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income, ...dbIncomeNames])]
+        // Sync with defaults (trimmed and unique)
+        const mergedExpense = [...new Set([...DEFAULT_CATEGORIES.expense.map(c => c.trim()), ...dbExpenseNames])].sort((a, b) => a.localeCompare(b, 'es'))
+        const mergedIncome = [...new Set([...DEFAULT_CATEGORIES.income.map(c => c.trim()), ...dbIncomeNames])].sort((a, b) => a.localeCompare(b, 'es'))
 
         setState(prev => ({ ...prev, categories: { expense: mergedExpense, income: mergedIncome } }))
       }
@@ -311,15 +327,16 @@ function App() {
       const allTransactions = []
       if (batchResult.error) {
         console.error('[Data] ❌ Transactions first batch error:', batchResult.error.message)
+        setLoadingError(`Error cargando transacciones: ${batchResult.error.message}`)
       } else {
         const batchData = batchResult.data || []
         allTransactions.push(...batchData)
-        console.log(`[Data] 📥 First batch loaded: ${batchData.length}`)
+        console.log(`[Data] 📥 First batch processed: ${batchData.length}`)
 
         // Update state with first batch immediately
         setState(prev => ({ ...prev, transactions: [...allTransactions] }))
 
-        // 2. Load the rest if needed
+        // 3. Load the rest if needed
         if (batchData.length === 1000) {
           let hasMore = true
           let rangeStart = 1000
@@ -356,11 +373,13 @@ function App() {
       }
 
       const totalTime = ((Date.now() - startTime) / 1000).toFixed(2)
-      console.log(`[Data] ✨ Load complete in ${totalTime}s. Total transactions: ${allTransactions.length}`)
+      console.log(`[Data] ✨ Load sequence complete in ${totalTime}s. Total transactions: ${allTransactions.length}`)
       loadedUserIdRef.current = currentUserId
     } catch (err) {
-      console.error('[Data] ❌ Critical load error:', err.message)
+      console.error('[Data] ❌ Critical load error:', err)
+      setLoadingError(`Error crítico al cargar datos: ${err.message || 'Error desconocido'}`)
     } finally {
+      console.log('[Data] 🏁 Finally: clearing loading states')
       isLoadingRef.current = false
       setLoading(false)
       setIsDataLoading(false)

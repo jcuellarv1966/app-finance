@@ -492,7 +492,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
               const acumulado = calcularAcumulado(fila)
 
               return (
-                <tr key={fila.label} className="hover:bg-white/5 transition-colors">
+                <tr key={`${sectionKey}-${fila.label}`} className="hover:bg-white/5 transition-colors">
                   <td className="px-4 py-3 whitespace-nowrap sticky left-0 bg-[#010101]">
                     <span className="text-sm text-slate-300">{fila.label}</span>
                   </td>
@@ -845,7 +845,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                   const acumulado = calcularAcumulado(fila)
 
                   return (
-                    <div key={fila.label} className="glass-card rounded-xl p-4 border border-white/10">
+                    <div key={`mobile-${key}-${fila.label}`} className="glass-card rounded-xl p-4 border border-white/10">
                       <div className="flex items-center justify-between mb-3">
                         <span className="text-xs font-medium text-slate-300 flex-1">{fila.label}</span>
                         <span className={`text-sm font-bold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>

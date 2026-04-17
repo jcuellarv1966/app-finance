@@ -170,7 +170,7 @@ const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, categoriasGasto
               >
                 <option value="">Seleccionar categoría...</option>
                 {categoriasGasto.map(cat => (
-                  <option key={cat} value={cat}>{cat}</option>
+                  <option key={`modal-expense-${cat}`} value={cat}>{cat}</option>
                 ))}
               </select>
             </div>
@@ -245,10 +245,10 @@ const MovimientosPage = () => {
         if (catError) {
           console.error('[Movimientos] ❌ Error cargando categorías:', catError)
         } else {
-          const cats = catData ? catData.map(c => c.name) : []
+          // Use Set to ensure unique names even if DB has duplicates
+          const cats = catData ? [...new Set(catData.map(c => c.name))] : []
           setCategoriasGasto(cats)
-          console.log('[Movimientos] ✅ Categorías de gasto cargadas:', cats)
-          console.log('[Movimientos] Total:', cats.length)
+          console.log('[Movimientos] ✅ Categorías de gasto cargadas:', cats.length)
         }
 
         // Cargar entidades
@@ -744,10 +744,9 @@ const MovimientosPage = () => {
         console.error('[Movimientos] Error cargando categorías de gasto:', catError)
         console.error('[Movimientos] Detalle del error:', JSON.stringify(catError))
       } else {
-        const cats = catData ? catData.map(c => c.name) : []
+        const cats = catData ? [...new Set(catData.map(c => c.name))] : []
         setCategoriasGasto(cats)
         console.log('[Movimientos] ✅ Categorías de gasto cargadas correctamente:', cats.length)
-        console.log('[Movimientos] Lista de categorías:', cats)
 
         if (cats.length === 0) {
           console.warn('[Movimientos] ⚠️ No se encontraron categorías de gasto. Verifica que existan registros en la tabla categories con type=expense para este usuario.')
@@ -913,7 +912,7 @@ const MovimientosPage = () => {
                 >
                   <option value="">Todas</option>
                   {categoriasEnMovimientos.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
+                    <option key={`filter-mov-${cat}`} value={cat}>{cat}</option>
                   ))}
                 </select>
               </div>
