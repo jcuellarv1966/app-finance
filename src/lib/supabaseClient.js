@@ -77,40 +77,58 @@ const fetchWithTimeout = (url, options = {}) => {
       .finally(() => clearTimeout(authTimeoutId))
   }
 
-  // 120s timeout for data queries (increased for slow connections/large datasets)
+  // DATA REQUESTS: Implementation of fetch with retries
   const timeoutMs = 120000
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => {
-    console.warn(`[Supabase #${requestId}] 🚨 DATA Request timeout after ${timeoutMs}ms:`, urlStr)
-    controller.abort()
-  }, timeoutMs)
-
-  // Merge with any existing signal from options
-  const { signal: existingSignal, ...restOptions } = options
-  if (existingSignal) {
-    existingSignal.addEventListener('abort', () => controller.abort())
-  }
-
   const startTime = Date.now()
-  return fetch(url, {
-    ...restOptions,
-    signal: controller.signal,
-  })
-    .then(async (response) => {
+  const { signal: existingSignal, ...restOptions } = options
+  
+  const executeFetchWithRetry = async (attempt = 0) => {
+    const maxRetries = 2
+    const currentController = new AbortController()
+    const currentTimeoutId = setTimeout(() => {
+      console.warn(`[Supabase #${requestId}] 🚨 DATA Request timeout after ${timeoutMs}ms (Attempt ${attempt + 1}):`, urlStr)
+      currentController.abort()
+    }, timeoutMs)
+
+    if (existingSignal) {
+      existingSignal.addEventListener('abort', () => currentController.abort())
+    }
+
+    try {
+      const response = await fetch(url, {
+        ...restOptions,
+        signal: currentController.signal,
+      })
+      
       const duration = Date.now() - startTime
-      console.log(`[Supabase #${requestId}] ✅ DATA Response (${response.status}) in ${duration}ms`)
+      console.log(`[Supabase #${requestId}] ✅ DATA Response (${response.status}) in ${duration}ms (Attempt ${attempt + 1})`)
+      clearTimeout(currentTimeoutId)
       return response
-    })
-    .catch((error) => {
+    } catch (error) {
+      clearTimeout(currentTimeoutId)
       const duration = Date.now() - startTime
+      
+      // Retry on network errors or timeouts
+      const isRetryable = error.name === 'AbortError' || error.message.includes('Failed to fetch')
+      
+      if (isRetryable && attempt < maxRetries) {
+        const nextAttempt = attempt + 1
+        const delay = nextAttempt * 3000 // 3s, 6s delay
+        console.warn(`[Supabase #${requestId}] 🔄 DATA Error (Attempt ${attempt + 1}): ${error.message}. Retrying in ${delay}ms...`)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        return executeFetchWithRetry(nextAttempt)
+      }
+
       if (error.name === 'AbortError') {
-        console.error(`[Supabase #${requestId}] ❌ DATA Aborted after ${duration}ms`)
+        console.error(`[Supabase #${requestId}] ❌ DATA Aborted after ${duration}ms (Final attempt ${attempt + 1})`)
       } else {
-        console.error(`[Supabase #${requestId}] ❌ DATA Error after ${duration}ms:`, error.message)
+        console.error(`[Supabase #${requestId}] ❌ DATA Error after ${duration}ms (Final attempt ${attempt + 1}):`, error.message)
       }
       throw error
-    })
-    .finally(() => clearTimeout(timeoutId))
+    }
+  }
+
+  return executeFetchWithRetry()
 }
 
 // Use sessionStorage to avoid NavigatorLock contention between tabs/React Strict Mode

@@ -142,22 +142,14 @@ function App() {
   // Check active session on mount
   useEffect(() => {
     let isMounted = true
-
-    const initializeAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      const initialUser = session?.user ?? null
-
-      if (isMounted) {
-        setUser(initialUser)
-        if (initialUser) {
-          await fetchUserProfile(initialUser)
-        } else {
-          setLoading(false)
-        }
-      }
-    }
+    const authInitializedRef = { current: false }
 
     const fetchUserProfile = async (currentUser) => {
+      if (!currentUser) {
+        if (isMounted) setLoading(false)
+        return
+      }
+
       let fullName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name
 
       if (!fullName) {
@@ -182,8 +174,25 @@ function App() {
 
       if (isMounted) {
         setUserProfile({ full_name: fullName, email: currentUser.email })
-        setLoading(false) // IMPORTANT: Set loading to false after auth is complete
+        setLoading(false)
         console.log('[Auth] User loaded, full_name:', fullName)
+      }
+    }
+
+    const initializeAuth = async () => {
+      if (authInitializedRef.current) return
+      
+      const { data: { session } } = await supabase.auth.getSession()
+      const initialUser = session?.user ?? null
+
+      if (isMounted) {
+        setUser(initialUser)
+        if (initialUser) {
+          await fetchUserProfile(initialUser)
+        } else {
+          setLoading(false)
+        }
+        authInitializedRef.current = true
       }
     }
 
@@ -193,11 +202,13 @@ function App() {
       console.log('[Auth] State change event:', event)
       const currentUser = session?.user ?? null
 
+      // If we already initialized via getSession, don't re-run for INITIAL_SESSION
+      if (event === 'INITIAL_SESSION' && authInitializedRef.current) return
+
       if (isMounted) {
         setUser(currentUser)
         if (currentUser) {
           await fetchUserProfile(currentUser)
-          // setLoading is set in fetchUserProfile after profile is loaded
         } else {
           setUserProfile(null)
           setLoading(false)
