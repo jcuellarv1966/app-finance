@@ -1,10 +1,20 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp, Calendar } from 'lucide-react'
+import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp, Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
 
 const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 20
+  const handleSearchChange = (value) => {
+    setSearch(value)
+    setCurrentPage(1)
+  }
+  const handleSortChange = (value) => {
+    setSort(value)
+    setCurrentPage(1)
+  }
 
   // Initialize date filters: default to last month with income data
   const [headerStartDate, setHeaderStartDate] = useState(() => {
@@ -133,6 +143,27 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
   // Calculate total amount
   const totalAmount = filtered.reduce((sum, t) => sum + t.amount, 0)
 
+  // Pagination
+  const totalPages = Math.ceil(filtered.length / itemsPerPage)
+  const paginatedFiltered = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    return filtered.slice(startIndex, startIndex + itemsPerPage)
+  }, [filtered, currentPage])
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 1) {
+      setCurrentPage(totalPages)
+    }
+  }, [totalPages])
+
+  const goToPrevPage = () => {
+    if (currentPage > 1) setCurrentPage(p => p - 1)
+  }
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) setCurrentPage(p => p + 1)
+  }
+
   return (
     <div className="space-y-6 lg:space-y-8 animate-in fade-in duration-500">
       <header className="flex flex-col gap-4">
@@ -241,7 +272,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               type="text"
               placeholder="Buscar por nombre..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="glass-input w-full pl-10 text-sm"
             />
           </div>
@@ -250,7 +281,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
             <ArrowUpDown size={18} className="text-slate-500" />
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
+              onChange={(e) => handleSortChange(e.target.value)}
               className="glass-input w-full md:w-48 text-sm"
             >
               <option value="newest">Más recientes</option>
@@ -274,7 +305,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filtered.map(t => (
+              {paginatedFiltered.map(t => (
                 <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
                   <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
                     {formatDateShort(t.date)}
@@ -320,7 +351,7 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
-          {filtered.map(t => (
+          {paginatedFiltered.map(t => (
             <div key={t.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
@@ -363,6 +394,33 @@ const IncomePage = ({ transactions, onDelete, onEdit, onAdd }) => {
             </div>
           )}
         </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between pt-4 border-t border-white/10">
+            <span className="text-xs text-slate-400">
+              Mostrando {(currentPage - 1) * itemsPerPage + 1}-{Math.min(currentPage * itemsPerPage, filtered.length)} de {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={goToPrevPage}
+                disabled={currentPage === 1}
+                className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <span className="text-xs text-slate-400 px-2">
+                {currentPage} / {totalPages}
+              </span>
+              <button
+                onClick={goToNextPage}
+                disabled={currentPage === totalPages}
+                className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {filtered.length === 0 && (
           <div className="py-20 text-center text-slate-500">

@@ -31,3 +31,6 @@ dist-ssr
 # Excel files
 *.xls
 *.xlsx
+
+# CSV files
+*.csv

@@ -126,18 +126,18 @@ function App() {
   const loadedUserIdRef = useRef(null)
   const isLoadingRef = useRef(false)
 
-  // Add timeout for loading state
-  useEffect(() => {
-    if (loading) {
-      const timeout = setTimeout(() => {
-        console.warn('[App] Loading timeout - forcing load complete')
-        setLoading(false)
-        setLoadingError('Tiempo de espera agotado. Verifica tu conexión.')
-      }, 35000) // 35 second timeout (slightly longer than fetch timeout to catch its error first)
+  // Remove timeout for loading state - let loadData function manage loading state properly
+// useEffect(() => {
+//   if (loading) {
+//     const timeout = setTimeout(() => {
+//       console.warn('[App] Loading timeout - forcing load complete')
+//       setLoading(false)
+//       setLoadingError('Tiempo de espera agotado. Verifica tu conexión.')
+//     }, 70000) // 70 second timeout (accounts for slow connections/large datasets)
 
-      return () => clearTimeout(timeout)
-    }
-  }, [loading])
+//     return () => clearTimeout(timeout)
+//   }
+// }, [loading])
 
   // Check active session on mount
   useEffect(() => {
@@ -271,11 +271,6 @@ function App() {
       const startTime = Date.now()
       console.log(`[Data] 🚀 Loading data for user: ${currentUserId}`)
       const queryStart = Date.now()
-
-      // Force session resolution to ensure GoTrue isn't locked internally BEFORE making queries
-      console.log('[Data] 🔐 Verifying active session lock...')
-      await supabase.auth.getSession()
-      console.log('[Data] 🔓 Session verified, proceeding to queries')
 
       // 1. Fetch Categories
       console.log('[Data] 🏃 Fetching categories...')
