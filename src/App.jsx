@@ -238,12 +238,21 @@ function App() {
         console.log('[App] Data already loaded for user, skipping:', user.email)
       }
     } else {
-      console.log('[App] No user, clearing data')
+      console.log('[App] No user, clearing data and states')
+      // Reset all user-related refs and state
       loadedUserIdRef.current = null
       isLoadingRef.current = false
-      setState({ transactions: [], categories: DEFAULT_CATEGORIES, pendingConfirmations: [] })
+      
+      setState({ 
+        transactions: [], 
+        categories: DEFAULT_CATEGORIES, 
+        pendingConfirmations: [] 
+      })
+      
+      setUserProfile(null)
       setLoading(false)
       setIsDataLoading(false)
+      setLoadingError(null)
     }
   }, [user])
 
@@ -349,6 +358,13 @@ function App() {
           const batchSize = 1000
 
           while (hasMore) {
+            // CRITICAL: Stop loading if the user logged out during the process
+            if (!isLoadingRef.current || loadedUserIdRef.current !== currentUserId) {
+              console.log('[Data] 🛑 Loading aborted mid-process (user changed/logged out)')
+              hasMore = false
+              break
+            }
+
             console.log(`[Data] 📥 Loading more transactions (${rangeStart}...)`)
             const { data: moreData, error: moreError } = await supabase
               .from('transactions')
@@ -424,10 +440,36 @@ function App() {
     return { success: true }
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
+  const handleLogout = () => {
+    console.log('[Logout] Initiating logout...')
+
+    // 1. Stop any ongoing data loading
+    isLoadingRef.current = false
+    loadedUserIdRef.current = null
+
+    // 2. Manually clear the session from both storages immediately.
+    //    This prevents the old token from being restored on page refresh,
+    //    regardless of whether the server-side signOut succeeds.
+    const storageKey = 'sb-app-finance-auth-v6'
+    try {
+      sessionStorage.removeItem(storageKey)
+      localStorage.removeItem(storageKey)
+    } catch (e) {
+      console.warn('[Logout] Could not clear storage:', e)
+    }
+
+    // 3. Update UI state synchronously — user sees login page instantly
     setUser(null)
+    setUserProfile(null)
     setView('dashboard')
+
+    // 4. Notify the server asynchronously (fire-and-forget).
+    //    If the server is slow or unreachable, we are already logged out locally.
+    supabase.auth.signOut().then(() => {
+      console.log('[Logout] Server-side sign out complete')
+    }).catch(err => {
+      console.warn('[Logout] Server sign out failed (local logout still complete):', err.message)
+    })
   }
 
   const handleResetPassword = async (email) => {
