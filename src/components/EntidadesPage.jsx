@@ -359,6 +359,8 @@ const EntidadModal = ({ isOpen, onClose, onSubmit, initialData, saving }) => {
 const EntidadesPage = ({ user }) => {
   const [entidades, setEntidades] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [retryCount, setRetryCount] = useState(0)
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEntidad, setEditingEntidad] = useState(null)
@@ -373,57 +375,61 @@ const EntidadesPage = ({ user }) => {
         return
       }
 
+      setLoading(true)
+      setLoadError(null)
+
+      // Timeout de seguridad: 30 segundos
+      const timeoutId = setTimeout(() => {
+        console.error('[Entidades] ⏰ Timeout: el servidor no respondió en 30s')
+        setLoadError('El servidor tardó demasiado en responder. Verifica tu conexión e intenta de nuevo.')
+        setLoading(false)
+      }, 30000)
+
       try {
         console.log('[Entidades] 🏃 Iniciando carga para usuario:', user.id)
         const loadStart = Date.now()
 
-        const queryPromise = supabase
-          .from('entidades_financieras')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('fecha_apertura', { ascending: false })
-          .then(res => {
-            console.log(`[Entidades] ✅ Fetch entidades terminado en ${Date.now() - loadStart}ms`)
-            return res
-          })
+        const [entidadesRes, txRes] = await Promise.all([
+          supabase
+            .from('entidades_financieras')
+            .select('*')
+            .eq('user_id', user.id)
+            .order('fecha_apertura', { ascending: false }),
+          supabase
+            .from('finance_transactions')
+            .select('entidad_id, tipo_transaccion, monto')
+            .eq('user_id', user.id)
+        ])
 
-        const { data, error } = await queryPromise
+        clearTimeout(timeoutId)
+        console.log(`[Entidades] ✅ Fetches completados en ${Date.now() - loadStart}ms`)
 
-        if (error) {
-          console.error('[Entidades] ❌ Error cargando entidades:', error)
-          alert('Error al cargar entidades: ' + error.message)
+        if (entidadesRes.error) {
+          console.error('[Entidades] ❌ Error cargando entidades:', entidadesRes.error)
+          setLoadError('Error al cargar entidades: ' + entidadesRes.error.message)
         } else {
-          setEntidades(data || [])
-          console.log('[Entidades] 🏁 Entidades procesadas:', data.length)
+          setEntidades(entidadesRes.data || [])
+          console.log('[Entidades] 🏁 Entidades procesadas:', entidadesRes.data.length)
         }
 
-        const txPromise = supabase
-          .from('finance_transactions')
-          .select('entidad_id, tipo_transaccion, monto')
-          .eq('user_id', user.id)
-          .then(res => {
-            console.log(`[Entidades] ✅ Fetch transacciones terminado en ${Date.now() - loadStart}ms`)
-            return res
-          })
-
-        const { data: txData, error: txError } = await txPromise
-
-        if (txError) {
-          console.error('[Entidades] ❌ Error cargando transacciones:', txError)
+        if (txRes.error) {
+          console.error('[Entidades] ❌ Error cargando transacciones:', txRes.error)
         } else {
-          setTransactions(txData || [])
-          console.log('[Entidades] 🏁 Transacciones procesadas:', txData?.length || 0)
+          setTransactions(txRes.data || [])
+          console.log('[Entidades] 🏁 Transacciones procesadas:', txRes.data?.length || 0)
         }
       } catch (err) {
+        clearTimeout(timeoutId)
         console.error('[Entidades] Error:', err)
-        alert('Error inesperado al cargar: ' + err.message)
+        setLoadError('Error inesperado: ' + err.message)
       } finally {
+        clearTimeout(timeoutId)
         setLoading(false)
       }
     }
 
     loadData()
-  }, [user])
+  }, [user, retryCount])
 
   // Calcular saldo contable para una entidad específica
   const calcularSaldoContable = (entidadId) => {
@@ -615,7 +621,30 @@ const EntidadesPage = ({ user }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin"></div>
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-slate-400 text-sm">Cargando entidades financieras...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center space-y-4 max-w-sm">
+          <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mx-auto">
+            <XCircle className="text-red-400" size={32} />
+          </div>
+          <p className="text-slate-300 font-semibold">Error al cargar</p>
+          <p className="text-red-400 text-sm">{loadError}</p>
+          <button
+            onClick={() => setRetryCount(c => c + 1)}
+            className="mt-2 px-4 py-2 bg-accent-primary hover:bg-accent-secondary rounded-xl text-sm font-bold transition-all"
+          >
+            Reintentar
+          </button>
+        </div>
       </div>
     )
   }

@@ -126,18 +126,20 @@ function App() {
   const loadedUserIdRef = useRef(null)
   const isLoadingRef = useRef(false)
 
-  // Remove timeout for loading state - let loadData function manage loading state properly
-// useEffect(() => {
-//   if (loading) {
-//     const timeout = setTimeout(() => {
-//       console.warn('[App] Loading timeout - forcing load complete')
-//       setLoading(false)
-//       setLoadingError('Tiempo de espera agotado. Verifica tu conexión.')
-//     }, 70000) // 70 second timeout (accounts for slow connections/large datasets)
+  // Safety timeout: if loading takes too long, show error with retry button
+  useEffect(() => {
+    if (loading && user) {
+      const timeout = setTimeout(() => {
+        console.warn('[App] Loading timeout after 45s - forcing load complete')
+        isLoadingRef.current = false
+        setLoading(false)
+        setIsDataLoading(false)
+        setLoadingError('Tiempo de espera agotado. El servidor puede estar lento. Intenta de nuevo.')
+      }, 45000)
 
-//     return () => clearTimeout(timeout)
-//   }
-// }, [loading])
+      return () => clearTimeout(timeout)
+    }
+  }, [loading, user])
 
   // Check active session on mount
   useEffect(() => {
@@ -359,8 +361,8 @@ function App() {
 
           while (hasMore) {
             // CRITICAL: Stop loading if the user logged out during the process
-            if (!isLoadingRef.current || loadedUserIdRef.current !== currentUserId) {
-              console.log('[Data] 🛑 Loading aborted mid-process (user changed/logged out)')
+            if (!isLoadingRef.current) {
+              console.log('[Data] 🛑 Loading aborted mid-process (user logged out)')
               hasMore = false
               break
             }

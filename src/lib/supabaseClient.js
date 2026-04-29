@@ -78,7 +78,7 @@ const fetchWithTimeout = (url, options = {}) => {
   }
 
   // DATA REQUESTS: Implementation of fetch with retries
-  const timeoutMs = 120000
+  const timeoutMs = 30000
   const startTime = Date.now()
   const { signal: existingSignal, ...restOptions } = options
   
