@@ -198,13 +198,13 @@ const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, categoriasGasto
   )
 }
 
-const MovimientosPage = () => {
-  const [movimientos, setMovimientos] = useState([])
+export default function MovimientosPage({ user, categories: initialCategories = [] }) {
   const [entidades, setEntidades] = useState([])
-  const [categoriasGasto, setCategoriasGasto] = useState([])
+  const [selectedEntidad, setSelectedEntidad] = useState(null)
+  const [movimientos, setMovimientos] = useState([])
+  const [categorias, setCategorias] = useState(initialCategories)
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [selectedEntidad, setSelectedEntidad] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingMovimiento, setEditingMovimiento] = useState(null)
 
@@ -233,23 +233,7 @@ const MovimientosPage = () => {
           return
         }
 
-        // Cargar categorías de gastos desde la tabla categories
-        console.log('[Movimientos] Iniciando carga de categorías...')
-        const { data: catData, error: catError } = await supabase
-          .from('categories')
-          .select('name, type, user_id')
-          .eq('user_id', user.id)
-          .eq('type', 'expense')
-          .order('name')
-
-        if (catError) {
-          console.error('[Movimientos] ❌ Error cargando categorías:', catError)
-        } else {
-          // Use Set to ensure unique names even if DB has duplicates
-          const cats = catData ? [...new Set(catData.map(c => c.name))] : []
-          setCategoriasGasto(cats)
-          console.log('[Movimientos] ✅ Categorías de gasto cargadas:', cats.length)
-        }
+        // Categorías ya inicializadas desde props en el useState
 
         // Cargar entidades
         const { data: entidadesData, error: entidadesError } = await supabase
@@ -316,8 +300,10 @@ const MovimientosPage = () => {
 
       const matchEntidad = !selectedEntidad || selectedEntidad === 'todas' || m.entidad_id === selectedEntidad
 
-      // Filtro de categoría - comparación exacta con trim
-      const matchCategoria = !selectedCategoria || m.categoria?.trim() === selectedCategoria
+      // Filtro de categoría inteligente: busca en el campo categoría O dentro del concepto
+      const matchCategoria = !selectedCategoria || 
+        m.categoria?.trim() === selectedCategoria ||
+        m.concepto?.toLowerCase().includes(selectedCategoria.toLowerCase())
 
       const matchTipo = !selectedTipo || m.tipo_transaccion === selectedTipo
 
@@ -707,73 +693,17 @@ const MovimientosPage = () => {
     }
   }
 
-  // Función para cargar categorías de gastos
-  const loadCategorias = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) {
-        console.warn('[Movimientos] No hay usuario autenticado')
-        return
-      }
-
-      console.log('[Movimientos] Cargando categorías para user_id:', user.id)
-
-      // Consultar TODAS las categorías del usuario para debug
-      const { data: allCats, error: allError } = await supabase
-        .from('categories')
-        .select('*')
-        .eq('user_id', user.id)
-
-      if (allError) {
-        console.error('[Movimientos] Error cargando TODAS las categorías:', allError)
-      } else {
-        console.log('[Movimientos] TODAS las categorías del usuario:', allCats?.length || 0, allCats)
-      }
-
-      // Consultar solo las categorías de expense
-      console.log('[Movimientos] Query: categories WHERE user_id =', user.id, 'AND type = expense')
-
-      const { data: catData, error: catError } = await supabase
-        .from('categories')
-        .select('name, type, user_id')
-        .eq('user_id', user.id)
-        .eq('type', 'expense')
-        .order('name')
-
-      if (catError) {
-        console.error('[Movimientos] Error cargando categorías de gasto:', catError)
-        console.error('[Movimientos] Detalle del error:', JSON.stringify(catError))
-      } else {
-        const cats = catData ? [...new Set(catData.map(c => c.name))] : []
-        setCategoriasGasto(cats)
-        console.log('[Movimientos] ✅ Categorías de gasto cargadas correctamente:', cats.length)
-
-        if (cats.length === 0) {
-          console.warn('[Movimientos] ⚠️ No se encontraron categorías de gasto. Verifica que existan registros en la tabla categories con type=expense para este usuario.')
-        }
-      }
-    } catch (err) {
-      console.error('[Movimientos] Error inesperado cargando categorías:', err)
-    }
-  }
+  // loadCategorias eliminada - se usan props
 
   // Abrir modal para nuevo movimiento
-  const handleAdd = async () => {
+  const handleAdd = () => {
     setEditingMovimiento(null)
-    // Si no hay categorías cargadas, intentar cargarlas
-    if (categoriasGasto.length === 0) {
-      await loadCategorias()
-    }
     setIsModalOpen(true)
   }
 
   // Editar movimiento
-  const handleEdit = async (movimiento) => {
+  const handleEdit = (movimiento) => {
     setEditingMovimiento(movimiento)
-    // Si no hay categorías cargadas, intentar cargarlas
-    if (categoriasGasto.length === 0) {
-      await loadCategorias()
-    }
     setIsModalOpen(true)
   }
 
@@ -906,13 +836,16 @@ const MovimientosPage = () => {
               <div className="space-y-1.5">
                 <label className="text-[10px] font-semibold text-slate-500 uppercase">Categoría</label>
                 <select
+                  id="categoria-filter"
                   value={selectedCategoria}
                   onChange={(e) => setSelectedCategoria(e.target.value)}
-                  className="glass-input w-full text-sm"
+                  className="glass-input w-full text-xs pr-8"
                 >
                   <option value="">Todas</option>
-                  {categoriasEnMovimientos.map(cat => (
-                    <option key={`filter-mov-${cat}`} value={cat}>{cat}</option>
+                  {categorias.map(cat => (
+                    <option key={`filter-cat-${cat.name || cat}`} value={cat.name || cat}>
+                      {cat.name || cat}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -1179,11 +1112,12 @@ const MovimientosPage = () => {
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleSubmit}
         entidades={entidades}
-        categoriasGasto={categoriasGasto}
+        categoriasGasto={categorias.map(c => c.name || c)}
         initialData={editingMovimiento}
       />
     </div>
   )
 }
 
-export default MovimientosPage
+
+// Fin del componente

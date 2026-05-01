@@ -980,7 +980,7 @@ function App() {
         ) : view === 'entidades' ? (
           <EntidadesPage user={user} />
         ) : view === 'movimientos' ? (
-          <MovimientosPage user={user} />
+          <MovimientosPage user={user} categories={state.categories?.expense || []} />
         ) : view === 'recurring' ? (
           <RecurringPage
             transactions={state.transactions}
