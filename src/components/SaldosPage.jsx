@@ -43,8 +43,14 @@ const SaldosPage = ({ user, transactions }) => {
         // Group transactions by date
         const dailyData = {}
 
-        // Tomamos todas las transacciones desde el 01 de agosto de 2023
-        // para coincidir con la hoja de Saldos del Excel
+        // 1. Calculamos el saldo acumulado histórico (antes del 01 de agosto de 2023)
+        const priorTransactions = transactions.filter(txn => txn.date < '2023-08-01')
+        const initialBalance = priorTransactions.reduce((sum, txn) => {
+          const amt = parseFloat(txn.amount) || 0
+          return txn.type === 'income' ? sum + amt : sum - amt
+        }, 0)
+
+        // 2. Filtramos las transacciones para la tabla (desde el 01 de agosto de 2023)
         const validTransactions = transactions.filter(txn => txn.date >= '2023-08-01')
 
         validTransactions.forEach(txn => {
@@ -61,22 +67,20 @@ const SaldosPage = ({ user, transactions }) => {
 
           const amount = parseFloat(txn.amount) || 0
           if (txn.type === 'income') {
-            dailyData[date].ingresos += amount
+            dailyData[date].ingresos = Number((dailyData[date].ingresos + amount).toFixed(2))
           } else if (txn.type === 'expense') {
-            // En tu Excel, los retiros son negativos en la columna de egresos, 
-            // lo que matemáticamente suma al saldo diario.
-            dailyData[date].egresos += amount
+            dailyData[date].egresos = Number((dailyData[date].egresos + amount).toFixed(2))
           }
         })
 
-        // Calculate daily and running balance from the very beginning
+        // 3. Calculamos los saldos diarios y el acumulado corriendo
         const sortedDates = Object.keys(dailyData).sort()
-        let runningBalance = 0 // Empezamos en 0 como pidió el usuario
+        let runningBalance = Number(initialBalance.toFixed(2))
 
         const saldosData = sortedDates.map(date => {
           const data = dailyData[date]
-          data.saldo_diario = data.ingresos - data.egresos
-          runningBalance += data.saldo_diario
+          data.saldo_diario = Number((data.ingresos - data.egresos).toFixed(2))
+          runningBalance = Number((runningBalance + data.saldo_diario).toFixed(2))
           data.saldo_acumulado = runningBalance
           return data
         })
@@ -128,9 +132,9 @@ const SaldosPage = ({ user, transactions }) => {
     }
 
     return {
-      totalIngresos,
-      totalEgresos,
-      saldoFinal,
+      totalIngresos: Number(totalIngresos.toFixed(2)),
+      totalEgresos: Number(totalEgresos.toFixed(2)),
+      saldoFinal: Number(saldoFinal.toFixed(2)),
       diasConMovimientos: sortedFilteredSaldos.length
     }
   }, [sortedFilteredSaldos, saldos, selectedMonth])

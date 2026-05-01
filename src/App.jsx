@@ -163,6 +163,7 @@ function App() {
       if (isMounted) {
         setUser(initialUser)
         if (initialUser) {
+          // Profile loading is handled by the common function below
           await fetchUserProfile(initialUser)
         } else {
           setLoading(false)
@@ -177,17 +178,16 @@ function App() {
       console.log('[Auth] State change event:', event)
       const currentUser = session?.user ?? null
 
-      // If we already initialized via getSession, don't re-run for INITIAL_SESSION
-      if (event === 'INITIAL_SESSION' && authInitializedRef.current) return
-
       if (isMounted) {
-        setUser(currentUser)
-        if (currentUser) {
-          await fetchUserProfile(currentUser)
-        } else {
-          setUserProfile(null)
-          setLoading(false)
-          console.log('[Auth] No user')
+        // Only update if user changed or it's a critical event
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+          setUser(currentUser)
+          if (currentUser) {
+            await fetchUserProfile(currentUser)
+          } else {
+            setUserProfile(null)
+            setLoading(false)
+          }
         }
       }
     })

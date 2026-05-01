@@ -194,10 +194,6 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
   const [selectedYear, setSelectedYear] = useState('todos')
   const [collapsedSections, setCollapsedSections] = useState({})
   const [showDebug, setShowDebug] = useState(false)
-  const [userProfile, setUserProfile] = useState(null)
-
-  // Loading state is no longer needed here as data comes from parent
-  const loading = false
 
 
   // Generar lista de meses que tienen transacciones (ANTES del useEffect de auto-selección)
@@ -439,14 +435,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
     }))
   }
 
-  // Format short for table cells
-  const formatCell = (amount) => {
-    if (amount === 0 || amount === null || amount === undefined || isNaN(amount)) return '-'
-    return new Intl.NumberFormat('es-PE', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    }).format(amount)
-  }
+  // Los helpers se importan de ../utils/format
 
   // Renderizar fila de sección (header)
   const renderSectionRow = (sectionKey, seccion) => {
@@ -506,14 +495,14 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                             ? 'text-red-400'
                             : 'text-slate-200'
                           }`}>
-                          {valor === 0 ? '-' : formatCell(valor)}
+                          {valor === 0 ? '-' : formatCurrency(valor)}
                         </span>
                       </td>
                     )
                   })}
                   <td className="px-4 py-3 whitespace-nowrap text-right bg-white/5">
                     <span className={`text-xs font-semibold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                      {acumulado === 0 ? '-' : formatCell(acumulado)}
+                      {acumulado === 0 ? '-' : formatCurrency(acumulado)}
                     </span>
                   </td>
                 </tr>
@@ -552,14 +541,14 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                             ? 'text-red-400'
                             : 'text-white'
                           }`}>
-                          {valor === 0 ? '-' : formatCell(valor)}
+                          {valor === 0 ? '-' : formatCurrency(valor)}
                         </span>
                       </td>
                     )
                   })}
                   <td className="px-4 py-3 whitespace-nowrap text-right bg-white/5">
                     <span className={`text-xs font-semibold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                      {acumulado === 0 ? '-' : formatCell(acumulado)}
+                      {acumulado === 0 ? '-' : formatCurrency(acumulado)}
                     </span>
                   </td>
                 </tr>
@@ -652,14 +641,6 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
     }
   }, [mesesIndices, meses, transactions, selectedYear])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="w-16 h-16 border-4 border-accent-primary border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    )
-  }
-
   if (!transactions.length) {
     return (
       <div className="space-y-6 animate-in fade-in duration-500">
@@ -687,7 +668,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
             Cuadro consolidado de ingresos y egresos - Conciliación de cuentas
           </p>
           <p className="text-emerald-400 text-sm mt-2 font-semibold">
-            👤 {userProfile?.full_name || userProfile?.email || 'Cargando usuario...'}
+            👤 {user?.email || 'Usuario'}
           </p>
         </div>
 
@@ -863,7 +844,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                             <span className="text-[9px] text-slate-500 font-medium">{mesesFiltrados[idx]?.label}</span>
                             <span className={`text-[10px] font-mono font-semibold mt-0.5 ${valor === 0 ? 'text-slate-600' : valor < 0 ? 'text-red-400' : 'text-white'
                               }`}>
-                              {valor === 0 ? '-' : formatCell(valor)}
+                              {valor === 0 ? '-' : formatCurrency(valor)}
                             </span>
                           </div>
                         ))}

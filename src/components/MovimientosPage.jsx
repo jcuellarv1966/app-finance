@@ -2,25 +2,13 @@ import { useState, useMemo, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2, ChevronDown, ChevronUp, ChevronsUpDown, Download, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
 
-// Helper para obtener fecha actual en formato local
-const getLocalDateString = (date = new Date()) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-// Formatear fecha para visualización
-const formatDate = (dateStr) => {
-  if (!dateStr) return '-'
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
+import { formatCurrency, formatDateShort } from '../utils/format'
 
 // Modal para agregar/editar movimiento bancario
 const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, categoriasGasto, initialData }) => {
   const [formData, setFormData] = useState({
     entidad_id: '',
-    fecha: getLocalDateString(),
+    fecha: new Date().toISOString().split('T')[0],
     concepto: '',
     tipo_transaccion: 'Cargo',
     monto: '',
@@ -198,11 +186,11 @@ const MovimientoModal = ({ isOpen, onClose, onSubmit, entidades, categoriasGasto
   )
 }
 
-export default function MovimientosPage({ user, categories: initialCategories = [] }) {
+export default function MovimientosPage({ user, categories = [] }) {
   const [entidades, setEntidades] = useState([])
   const [selectedEntidad, setSelectedEntidad] = useState(null)
   const [movimientos, setMovimientos] = useState([])
-  const [categorias, setCategorias] = useState(initialCategories)
+  const categorias = Array.isArray(categories) ? categories : (categories?.expense || [])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -244,8 +232,8 @@ export default function MovimientosPage({ user, categories: initialCategories = 
 
         if (!entidadesError && entidadesData) {
           setEntidades(entidadesData)
-          // Auto-seleccionar la primera cuenta bancaria al cargar
-          if (entidadesData.length > 0) {
+          // Auto-seleccionar la primera cuenta bancaria si no hay selección
+          if (entidadesData.length > 0 && !selectedEntidad) {
             setSelectedEntidad(entidadesData[0].id)
           }
         }
@@ -277,19 +265,15 @@ export default function MovimientosPage({ user, categories: initialCategories = 
     loadData()
   }, [])
 
-  // Categorias únicas de los movimientos bancarios
+  // Categorias únicas de los movimientos bancarios para el filtro
   const categoriasEnMovimientos = useMemo(() => {
-    const cats = new Set()
+    const cats = new Set(categorias)
     movimientos.forEach(m => {
       const cat = m.categoria?.trim()
-      if (cat) {
-        cats.add(cat)
-      }
+      if (cat) cats.add(cat)
     })
-    const sorted = Array.from(cats).sort((a, b) => a.localeCompare(b, 'es'))
-    console.log('[Movimientos] Categorías en movimientos:', sorted.length, sorted)
-    return sorted
-  }, [movimientos])
+    return Array.from(cats).sort((a, b) => a.localeCompare(b, 'es'))
+  }, [movimientos, categorias])
 
   // Filtrar por búsqueda, entidad, fecha, categoría y tipo
   const filtered = useMemo(() => {
@@ -339,24 +323,28 @@ export default function MovimientosPage({ user, categories: initialCategories = 
       return dateA - dateB || a.created_at.localeCompare(b.created_at)
     })
 
-    let lastSaldo = 0
+    // Obtener el monto inicial de la entidad seleccionada
+    const entidadSeleccionada = entidades.find(e => e.id === selectedEntidad)
+    const montoInicial = parseFloat(entidadSeleccionada?.monto_inicial) || 0
+    
+    let lastSaldo = montoInicial
     const movimientosConSaldoCalc = sorted.map((m, index) => {
       const isAbono = m.tipo_transaccion === 'Abono'
-      const monto = m.monto || 0
+      const monto = parseFloat(m.monto) || 0
 
       // Prioridad 1: Usar el saldo contable que viene de la DB (traído de Excel)
       // Prioridad 2: Si no existe (registros nuevos), calcularlo acumulativamente
       let currentSaldo
       if (m.saldo_contable !== null && m.saldo_contable !== undefined) {
-        currentSaldo = m.saldo_contable
+        currentSaldo = Number(parseFloat(m.saldo_contable).toFixed(2))
       } else {
-        currentSaldo = lastSaldo + (isAbono ? monto : -monto)
+        currentSaldo = Number((lastSaldo + (isAbono ? monto : -monto)).toFixed(2))
       }
 
       lastSaldo = currentSaldo
       return {
         ...m,
-        saldo_calculado: Math.round(currentSaldo * 100) / 100
+        saldo_calculado: currentSaldo
       }
     })
 
@@ -485,12 +473,7 @@ export default function MovimientosPage({ user, categories: initialCategories = 
     return <ChevronsUpDown size={14} className="inline ml-1 opacity-40" />
   }
 
-  // Formatear moneda según tipo de moneda de la entidad
-  const formatCurrency = (amount, moneda = 'PEN') => {
-    const symbols = { PEN: 'S/', USD: '$', EUR: '€' }
-    const symbol = symbols[moneda] || 'S/'
-    return `${symbol} ${parseFloat(amount || 0).toFixed(2)}`
-  }
+  // Los helpers se importan de ../utils/format
 
   // Agregar o actualizar movimiento (con doble asiento contable para Cargos)
   const handleSubmit = async (data) => {
@@ -842,9 +825,9 @@ export default function MovimientosPage({ user, categories: initialCategories = 
                   className="glass-input w-full text-xs pr-8"
                 >
                   <option value="">Todas</option>
-                  {categorias.map(cat => (
-                    <option key={`filter-cat-${cat.name || cat}`} value={cat.name || cat}>
-                      {cat.name || cat}
+                  {categoriasEnMovimientos.map(cat => (
+                    <option key={`filter-cat-${cat}`} value={cat}>
+                      {cat}
                     </option>
                   ))}
                 </select>
@@ -945,7 +928,7 @@ export default function MovimientosPage({ user, categories: initialCategories = 
                 return (
                   <tr key={m.id} className="group hover:bg-white/[0.02] transition-colors">
                     <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
-                      {formatDate(m.fecha)}
+                      {formatDateShort(m.fecha)}
                     </td>
                     <td className="px-2 py-3 whitespace-nowrap">
                       <div className="text-xs">
@@ -1040,7 +1023,7 @@ export default function MovimientosPage({ user, categories: initialCategories = 
                 <div className="flex justify-between items-start">
                   <div>
                     <p className="font-semibold text-white text-sm">{m.concepto}</p>
-                    <p className="text-xs text-slate-400 mt-1">{formatDate(m.fecha)}</p>
+                    <p className="text-xs text-slate-400 mt-1">{formatDateShort(m.fecha)}</p>
                   </div>
                   <div className={`text-right font-bold text-sm ${esCargo ? 'text-red-400' : 'text-emerald-400'}`}>
                     {esCargo ? '- ' : '+ '}{formatCurrency(m.monto, entidad?.tipo_moneda)}

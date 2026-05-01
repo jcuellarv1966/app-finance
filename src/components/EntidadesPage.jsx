@@ -1,25 +1,7 @@
 import { useState, useMemo, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { Plus, Search, Edit3, Trash2, Wallet, XCircle, CheckCircle2, Calendar } from 'lucide-react'
-
-// Helper para obtener fecha actual en formato local
-const getLocalDateString = (date = new Date()) => {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-// Formatear moneda
-const formatCurrency = (amount, currency = 'PEN') => {
-  if (amount === 0 || amount === null || amount === undefined) return 'S/ 0.00'
-  const symbols = { PEN: 'S/', USD: '$', EUR: '€' }
-  return new Intl.NumberFormat('es-PE', {
-    style: 'currency',
-    currency: currency || 'PEN',
-    minimumFractionDigits: 2
-  }).format(amount).replace('PEN', symbols.PEN).replace('USD', symbols.USD).replace('EUR', symbols.EUR)
-}
+import { formatCurrency, getLocalDateString } from '../utils/format'
 
 // Modal para agregar/editar entidad financiera
 const EntidadModal = ({ isOpen, onClose, onSubmit, initialData, saving }) => {
