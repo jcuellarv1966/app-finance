@@ -358,12 +358,12 @@ const MovimientosPage = () => {
       const isAbono = m.tipo_transaccion === 'Abono'
       const monto = m.monto || 0
 
+      // Prioridad 1: Usar el saldo contable que viene de la DB (traído de Excel)
+      // Prioridad 2: Si no existe (registros nuevos), calcularlo acumulativamente
       let currentSaldo
-      if (index === 0) {
-        // Base: Para el primer registro (más antiguo), usamos su saldo_contable guardado
-        currentSaldo = m.saldo_contable || (isAbono ? monto : -monto)
+      if (m.saldo_contable !== null && m.saldo_contable !== undefined) {
+        currentSaldo = m.saldo_contable
       } else {
-        // Recursivo (a partir del segundo): Saldo Anterior + Abono o - Cargo
         currentSaldo = lastSaldo + (isAbono ? monto : -monto)
       }
 

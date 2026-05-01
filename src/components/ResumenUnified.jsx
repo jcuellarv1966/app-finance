@@ -81,7 +81,8 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
 
     // Procesar cada transacción
     transactions.forEach(t => {
-      if (t.type !== type) return
+      // FILTRO: Solo tomamos datos del origen "maestro" para el Resumen
+      if (t.type !== type || (t.source && t.source !== 'excel_maestro')) return
 
       const amount = parseFloat(t.amount) || 0
       if (amount === 0 || isNaN(amount)) return
