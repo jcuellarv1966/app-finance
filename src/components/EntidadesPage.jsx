@@ -369,7 +369,8 @@ const EntidadesPage = ({ user }) => {
 
   // Cargar entidades y transacciones desde Supabase
   useEffect(() => {
-    let timeoutId
+    const controller = new AbortController()
+    
     const loadData = async () => {
       if (!user) {
         setLoading(false)
@@ -379,59 +380,61 @@ const EntidadesPage = ({ user }) => {
       setLoading(true)
       setLoadError(null)
 
-      // Timeout de seguridad: 30 segundos
-      timeoutId = setTimeout(() => {
-        console.error('[Entidades] ⏰ Timeout: el servidor no respondió en 30s')
-        setLoadError('El servidor tardó demasiado en responder. Verifica tu conexión e intenta de nuevo.')
-        setLoading(false)
-      }, 30000)
-
       try {
         console.log('[Entidades] 🏃 Iniciando carga para usuario:', user.id)
         const loadStart = Date.now()
 
+        // Usar signal para poder cancelar la petición si el componente se desmonta
         const [entidadesRes, txRes] = await Promise.all([
           supabase
             .from('entidades_financieras')
             .select('*')
             .eq('user_id', user.id)
-            .order('fecha_apertura', { ascending: false }),
+            .order('fecha_apertura', { ascending: false })
+            .abortSignal(controller.signal),
           supabase
             .from('finance_transactions')
             .select('entidad_id, tipo_transaccion, monto')
             .eq('user_id', user.id)
+            .abortSignal(controller.signal)
         ])
 
-        if (timeoutId) clearTimeout(timeoutId)
         console.log(`[Entidades] ✅ Fetches completados en ${Date.now() - loadStart}ms`)
 
         if (entidadesRes.error) {
-          console.error('[Entidades] ❌ Error cargando entidades:', entidadesRes.error)
-          setLoadError('Error al cargar entidades: ' + entidadesRes.error.message)
+          if (entidadesRes.error.message !== 'Fetch is aborted') {
+            console.error('[Entidades] ❌ Error cargando entidades:', entidadesRes.error)
+            setLoadError('Error al cargar entidades: ' + entidadesRes.error.message)
+          }
         } else {
           setEntidades(entidadesRes.data || [])
           console.log('[Entidades] 🏁 Entidades procesadas:', entidadesRes.data.length)
         }
 
         if (txRes.error) {
-          console.error('[Entidades] ❌ Error cargando transacciones:', txRes.error)
+          if (txRes.error.message !== 'Fetch is aborted') {
+            console.error('[Entidades] ❌ Error cargando transacciones:', txRes.error)
+          }
         } else {
           setTransactions(txRes.data || [])
           console.log('[Entidades] 🏁 Transacciones procesadas:', txRes.data?.length || 0)
         }
       } catch (err) {
-        if (timeoutId) clearTimeout(timeoutId)
-        console.error('[Entidades] Error:', err)
-        setLoadError('Error inesperado: ' + err.message)
+        if (err.name !== 'AbortError') {
+          console.error('[Entidades] Error:', err)
+          setLoadError('Error inesperado: ' + err.message)
+        }
       } finally {
-        if (timeoutId) clearTimeout(timeoutId)
-        setLoading(false)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       }
     }
 
     loadData()
     return () => {
-      if (timeoutId) clearTimeout(timeoutId)
+      console.log('[Entidades] 🛑 Cancelando peticiones pendientes...')
+      controller.abort()
     }
   }, [user, retryCount])
 

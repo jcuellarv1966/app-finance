@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
-import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp, TrendingDown, Calendar } from 'lucide-react'
+import { Plus, Search, ArrowUpDown, Edit3, Trash2, TrendingUp, TrendingDown, Calendar, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
 import { useDateFilter } from '../hooks/useDateFilter'
 import { sortTransactions } from '../utils/sort'
@@ -29,6 +29,10 @@ const TransactionPage = ({
 }) => {
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('newest')
+  
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 20
 
   // Usar hook personalizado para filtros de fecha
   const { 
@@ -99,6 +103,19 @@ const TransactionPage = ({
     .filter(t => t.name.toLowerCase().includes(search.toLowerCase()))
 
   const sortedTransactions = sortTransactions(filtered, sort)
+
+  // Aplicar paginación
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    return sortedTransactions.slice(startIndex, startIndex + itemsPerPage)
+  }, [sortedTransactions, currentPage])
+
+  const totalPages = Math.ceil(sortedTransactions.length / itemsPerPage)
+
+  // Resetear a la primera página si cambia la búsqueda, el orden o los filtros
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [search, sort, headerStartDate, headerEndDate])
 
   // Calcular total
   const totalAmount = sortedTransactions.reduce((sum, t) => sum + t.amount, 0)
@@ -234,7 +251,7 @@ const TransactionPage = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {sortedTransactions.map(t => (
+              {paginatedTransactions.map(t => (
                 <tr key={t.id} className="group hover:bg-white/[0.02] transition-colors">
                   <td className="pl-2 pr-1 py-3 text-xs text-slate-400 whitespace-nowrap">
                     {formatDateShort(t.date)}
@@ -281,7 +298,7 @@ const TransactionPage = ({
 
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
-          {sortedTransactions.map(t => (
+          {paginatedTransactions.map(t => (
             <div key={t.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
@@ -315,7 +332,7 @@ const TransactionPage = ({
             </div>
           ))}
 
-          {sortedTransactions.length > 0 && (
+          {paginatedTransactions.length > 0 && (
             <div className="bg-white/5 border border-white/10 rounded-xl p-4 mt-4">
               <div className="flex justify-between items-center">
                 <span className="text-white font-bold">TOTAL:</span>
@@ -324,6 +341,83 @@ const TransactionPage = ({
             </div>
           )}
         </div>
+
+        {/* Controles de Paginación */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/5">
+            <div className="text-xs text-slate-500">
+              Mostrando <span className="text-slate-300">{paginatedTransactions.length}</span> de <span className="text-slate-300">{sortedTransactions.length}</span> registros
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Primera página"
+                >
+                  <ChevronsLeft size={16} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página anterior"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 mx-2">
+                {[...Array(totalPages)].map((_, i) => {
+                  const pageNum = i + 1
+                  if (
+                    pageNum === 1 ||
+                    pageNum === totalPages ||
+                    (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                  ) {
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                          currentPage === pageNum
+                            ? `${config.bg} text-white shadow-lg ${config.shadow}`
+                            : 'bg-white/5 text-slate-400 hover:bg-white/10'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  }
+                  if (pageNum === currentPage - 2 || pageNum === currentPage + 2) {
+                    return <span key={pageNum} className="text-slate-600 px-1">...</span>
+                  }
+                  return null
+                })}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página siguiente"
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Última página"
+                >
+                  <ChevronsRight size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {sortedTransactions.length === 0 && (
           <div className="py-20 text-center text-slate-500">

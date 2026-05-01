@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { TrendingUp, TrendingDown, Wallet, Calendar, DollarSign } from 'lucide-react'
+import { TrendingUp, TrendingDown, Wallet, Calendar, DollarSign, ChevronsLeft, ChevronsRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
 
 const SaldosPage = ({ user, transactions }) => {
@@ -8,6 +8,10 @@ const SaldosPage = ({ user, transactions }) => {
   const [loading, setLoading] = useState(true)
   const [selectedMonth, setSelectedMonth] = useState('')
   const [initialMonthSet, setInitialMonthSet] = useState(false)
+
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 15
 
   // Automatically select the most recent month with data once saldos are calculated
   useEffect(() => {
@@ -89,19 +93,32 @@ const SaldosPage = ({ user, transactions }) => {
   }, [user, transactions])
 
   // Filter by month and sort most recent first
-  const filteredSaldos = saldos
+  const sortedFilteredSaldos = saldos
     .filter(s => s.fecha.startsWith(selectedMonth))
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
 
+  // Aplicar paginación
+  const paginatedSaldos = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage
+    return sortedFilteredSaldos.slice(startIndex, startIndex + itemsPerPage)
+  }, [sortedFilteredSaldos, currentPage])
+
+  const totalPages = Math.ceil(sortedFilteredSaldos.length / itemsPerPage)
+
+  // Resetear a la primera página si cambia el mes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [selectedMonth])
+
   // Calculate summary
   const summary = useMemo(() => {
-    const totalIngresos = filteredSaldos.reduce((sum, s) => sum + s.ingresos, 0)
-    const totalEgresos = filteredSaldos.reduce((sum, s) => sum + s.egresos, 0)
+    const totalIngresos = sortedFilteredSaldos.reduce((sum, s) => sum + s.ingresos, 0)
+    const totalEgresos = sortedFilteredSaldos.reduce((sum, s) => sum + s.egresos, 0)
     
     // El saldo final es el saldo acumulado del último día disponible hasta el mes seleccionado
     let saldoFinal = 0
-    if (filteredSaldos.length > 0) {
-      saldoFinal = filteredSaldos[0].saldo_acumulado // filteredSaldos está ordenado descendente
+    if (sortedFilteredSaldos.length > 0) {
+      saldoFinal = sortedFilteredSaldos[0].saldo_acumulado // sortedFilteredSaldos está ordenado descendente
     } else {
       // Si el mes está vacío, buscamos el último saldo acumulado antes de este mes
       const lastBefore = [...saldos]
@@ -114,9 +131,9 @@ const SaldosPage = ({ user, transactions }) => {
       totalIngresos,
       totalEgresos,
       saldoFinal,
-      diasConMovimientos: filteredSaldos.length
+      diasConMovimientos: sortedFilteredSaldos.length
     }
-  }, [filteredSaldos, saldos, selectedMonth])
+  }, [sortedFilteredSaldos, saldos, selectedMonth])
 
   // Filter by month
   const getMonthOptions = () => {
@@ -265,7 +282,7 @@ const SaldosPage = ({ user, transactions }) => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filteredSaldos.length === 0 ? (
+              {paginatedSaldos.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
                     <DollarSign size={48} className="mx-auto mb-4 opacity-50" />
@@ -273,7 +290,7 @@ const SaldosPage = ({ user, transactions }) => {
                   </td>
                 </tr>
               ) : (
-                filteredSaldos.map((saldo, index) => (
+                paginatedSaldos.map((saldo, index) => (
                   <tr
                     key={saldo.fecha}
                     className="hover:bg-white/5 transition-colors"
@@ -319,6 +336,83 @@ const SaldosPage = ({ user, transactions }) => {
             </tbody>
           </table>
         </div>
+
+        {/* Controles de Paginación */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-6 border-t border-white/10 bg-white/[0.02]">
+            <div className="text-xs text-slate-500">
+              Mostrando <span className="text-slate-300">{paginatedSaldos.length}</span> de <span className="text-slate-300">{sortedFilteredSaldos.length}</span> días
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Primera página"
+                >
+                  <ChevronsLeft size={16} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página anterior"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 mx-2">
+                {[...Array(totalPages)].map((_, i) => {
+                  const pageNum = i + 1
+                  if (
+                    pageNum === 1 ||
+                    pageNum === totalPages ||
+                    (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                  ) {
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                          currentPage === pageNum
+                            ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20'
+                            : 'bg-white/5 text-slate-400 hover:bg-white/10'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  }
+                  if (pageNum === currentPage - 2 || pageNum === currentPage + 2) {
+                    return <span key={pageNum} className="text-slate-600 px-1">...</span>
+                  }
+                  return null
+                })}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página siguiente"
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  disabled={currentPage === totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Última página"
+                >
+                  <ChevronsRight size={16} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
