@@ -33,11 +33,13 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
     const monthsWithData = new Set()
     transactions
       .filter(t => {
-        const tYear = new Date(t.date).getFullYear()
-        return t.type === type && tYear === selectedYear
+        const [year, month, day] = t.date.split('-')
+        const tDate = new Date(year, month - 1, day)
+        return t.type === type && tDate.getFullYear() === selectedYear
       })
       .forEach(t => {
-        const tDate = new Date(t.date)
+        const [year, month, day] = t.date.split('-')
+        const tDate = new Date(year, month - 1, day)
         monthsWithData.add(tDate.getMonth())
       })
 
@@ -84,9 +86,12 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
       const amount = parseFloat(t.amount) || 0
       if (amount === 0 || isNaN(amount)) return
 
-      const tDate = new Date(t.date)
-      const tYear = tDate.getFullYear()
-      const tMonth = tDate.getMonth()
+      // Extraer año y mes directamente del string YYYY-MM-DD
+      const dateParts = t.date.split('-')
+      if (dateParts.length < 2) return
+
+      const tYear = parseInt(dateParts[0])
+      const tMonth = parseInt(dateParts[1]) - 1
 
       // Solo transacciones del año seleccionado
       if (tYear !== selectedYear) return
@@ -95,29 +100,25 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
       const monthIndex = months.findIndex(m => m.month === tMonth)
       if (monthIndex === -1) return
 
-      // Obtener la categoría
-      const category = t.category?.trim()
+      // Obtener la categoría (normalizada)
+      const category = t.category?.trim() || 'Otros'
 
-      if (category && data[category]) {
-        // Agregar a ESTA categoría
+      // Sumar a la categoría específica
+      if (data[category]) {
         data[category].meses[monthIndex] += amount
         data[category].acumulado += amount
-
-        // Agregar a TOTAL
-        data['TOTAL'].meses[monthIndex] += amount
-        data['TOTAL'].acumulado += amount
-      } else if (category) {
-        // Auto-crear categoría faltante dinámicamente
-        data[category] = {
-          concepto: category,
-          meses: months.map(() => 0),
-          acumulado: 0
+      } else {
+        // Si es una categoría nueva no definida en App.jsx, la agrupamos en Otros
+        if (!data['Otros']) {
+          data['Otros'] = { concepto: 'Otros', meses: months.map(() => 0), acumulado: 0 }
         }
-        data[category].meses[monthIndex] += amount
-        data[category].acumulado += amount
-        data['TOTAL'].meses[monthIndex] += amount
-        data['TOTAL'].acumulado += amount
+        data['Otros'].meses[monthIndex] += amount
+        data['Otros'].acumulado += amount
       }
+
+      // SIEMPRE sumar al TOTAL
+      data['TOTAL'].meses[monthIndex] += amount
+      data['TOTAL'].acumulado += amount
     })
 
     return data
@@ -145,7 +146,9 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
     const years = new Set()
     transactions.forEach(t => {
       if (t.type === type) {
-        years.add(new Date(t.date).getFullYear())
+        const [year, month, day] = t.date.split('-')
+        const tDate = new Date(year, month - 1, day)
+        years.add(tDate.getFullYear())
       }
     })
     if (years.size === 0) years.add(new Date().getFullYear())

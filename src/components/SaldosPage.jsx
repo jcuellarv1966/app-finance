@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '../lib/supabaseClient'
 import { TrendingUp, TrendingDown, Wallet, Calendar, DollarSign } from 'lucide-react'
 import { formatCurrency, formatDateShort } from '../utils/format'
@@ -39,7 +39,11 @@ const SaldosPage = ({ user, transactions }) => {
         // Group transactions by date
         const dailyData = {}
 
-        transactions.forEach(txn => {
+        // Tomamos todas las transacciones desde el 01 de agosto de 2023
+        // para coincidir con la hoja de Saldos del Excel
+        const validTransactions = transactions.filter(txn => txn.date >= '2023-08-01')
+
+        validTransactions.forEach(txn => {
           const date = txn.date
           if (!dailyData[date]) {
             dailyData[date] = {
@@ -51,16 +55,19 @@ const SaldosPage = ({ user, transactions }) => {
             }
           }
 
+          const amount = parseFloat(txn.amount) || 0
           if (txn.type === 'income') {
-            dailyData[date].ingresos += parseFloat(txn.amount)
+            dailyData[date].ingresos += amount
           } else if (txn.type === 'expense') {
-            dailyData[date].egresos += parseFloat(txn.amount)
+            // En tu Excel, los retiros son negativos en la columna de egresos, 
+            // lo que matemáticamente suma al saldo diario.
+            dailyData[date].egresos += amount
           }
         })
 
-        // Calculate daily and running balance
+        // Calculate daily and running balance from the very beginning
         const sortedDates = Object.keys(dailyData).sort()
-        let runningBalance = 0
+        let runningBalance = 0 // Empezamos en 0 como pidió el usuario
 
         const saldosData = sortedDates.map(date => {
           const data = dailyData[date]
@@ -87,12 +94,29 @@ const SaldosPage = ({ user, transactions }) => {
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
 
   // Calculate summary
-  const summary = {
-    totalIngresos: filteredSaldos.reduce((sum, s) => sum + s.ingresos, 0),
-    totalEgresos: filteredSaldos.reduce((sum, s) => sum + s.egresos, 0),
-    saldoFinal: filteredSaldos.length > 0 ? filteredSaldos[0].saldo_acumulado : 0,
-    diasConMovimientos: filteredSaldos.length
-  }
+  const summary = useMemo(() => {
+    const totalIngresos = filteredSaldos.reduce((sum, s) => sum + s.ingresos, 0)
+    const totalEgresos = filteredSaldos.reduce((sum, s) => sum + s.egresos, 0)
+    
+    // El saldo final es el saldo acumulado del último día disponible hasta el mes seleccionado
+    let saldoFinal = 0
+    if (filteredSaldos.length > 0) {
+      saldoFinal = filteredSaldos[0].saldo_acumulado // filteredSaldos está ordenado descendente
+    } else {
+      // Si el mes está vacío, buscamos el último saldo acumulado antes de este mes
+      const lastBefore = [...saldos]
+        .filter(s => s.fecha < selectedMonth)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha))[0]
+      saldoFinal = lastBefore ? lastBefore.saldo_acumulado : 0
+    }
+
+    return {
+      totalIngresos,
+      totalEgresos,
+      saldoFinal,
+      diasConMovimientos: filteredSaldos.length
+    }
+  }, [filteredSaldos, saldos, selectedMonth])
 
   // Filter by month
   const getMonthOptions = () => {

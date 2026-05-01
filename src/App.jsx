@@ -22,54 +22,27 @@ const STORAGE_KEY = 'finance_app_react_data'
 
 const DEFAULT_CATEGORIES = {
   expense: [
-    'Ajuste por Diferencia',
-    'Alquiler',
-    'Alquileres de Inmuebles',
-    'Articulos Personales',
-    'Articulos Personales para Terceros',
-    'Cambio de Divisas',
-    'Combustibles',
-    'Comida',
-    'Compra de 01 Balon de Gas',
-    'Compra de US$',
-    'Compras',
-    'Corte de Pelo',
-    'Costos por Envios de Dinero',
-    'Depositos Bancarios',
-    'Devolucion de Prestamos',
-    'Envios de Dinero',
-    'Equipos, Perifericos y Accesorios',
-    'Esparcimiento',
-    'Fotocopias',
-    'Gastos Medicos',
-    'Gastos Varios',
-    'Habilitacion de Infraestructura',
-    'Internet',
-    'Llamadas Telefonicas',
-    'Mascotas',
-    'Materiales de Limpieza',
-    'Materiales de Oficina',
-    'Materiales Educativos',
-    'Ocio',
-    'Otros',
-    'Pago de Remuneraciones',
-    'Pago de Servicios Publicos',
-    'Pasajes',
-    'Prestamos a Terceros',
-    'Propaganda y Publicidad',
-    'Resarcimiento para Terceros',
-    'Retiros Bancarios',
-    'Ropa y Accesorios',
-    'Salud',
-    'Servicios',
-    'Servicios de Lavanderia',
-    'Trámites',
-    'Transporte',
-    'Transportes Interprovinciales',
-    'Tributos por Pagar',
-    'Viaticos'
+    'Pasajes', 'Transportes Interprovinciales', 'Combustibles', 'Viaticos', 
+    'Llamadas Telefonicas', 'Internet', 'Alquileres de Inmuebles', 
+    'Pago de Servicios Publicos', 'Compra de 01 Balon de Gas', 'Corte de Pelo', 
+    'Articulos Personales', 'Articulos Personales para Terceros', 'Ropa y Accesorios', 
+    'Materiales de Limpieza', 'Servicios de Lavanderia', 'Gastos Medicos', 
+    'Mascotas', 'Materiales Educativos', 'Materiales de Oficina', 
+    'Propaganda y Publicidad', 'Fotocopias', 'Trámites', 'Pago de Remuneraciones', 
+    'Esparcimiento', 'Equipos, Perifericos y Accesorios', 'Compra de US$', 
+    'Cambio de Divisas', 'Envios de Dinero', 'Costos por Envios de Dinero', 
+    'Depositos Bancarios', 'Retiros Bancarios', 'Tributos por Pagar', 
+    'Ajuste por Diferencia', 'Habilitacion de Infraestructura', 
+    'Resarcimiento para Terceros', 'Prestamos a Terceros', 'Devolucion de Prestamos'
   ],
-  income: ['Sueldo', 'Venta', 'Inversión', 'Regalo', 'Ingresos Extra', 'Otros']
+  income: [
+    'Ingresos por Remuneraciones / Intereses Devengados',
+    'Alquileres de Locales',
+    'TEC DATA - Ingresos x Matriculas y Pensiones',
+    'Prestamos de Terceros',
+    'Aportes de Terceros',
+    'Otros'
+  ]
 }
 
 
@@ -399,6 +372,9 @@ function App() {
       const totalTime = ((Date.now() - startTime) / 1000).toFixed(2)
       console.log(`[Data] ✨ Load sequence complete in ${totalTime}s. Total transactions: ${allTransactions.length}`)
       loadedUserIdRef.current = currentUserId
+      
+      // Aseguramos que el estado final tenga TODO antes de quitar el loading
+      setState(prev => ({ ...prev, transactions: [...allTransactions] }))
     } catch (err) {
       console.error('[Data] ❌ Critical load error:', err)
       setLoadingError(`Error crítico al cargar datos: ${err.message || 'Error desconocido'}`)

@@ -1,0 +1,1 @@
+INSERT INTO public.transactions (id, user_id, name, amount, type, category, date) VALUES (uuid_generate_v4(), 'ad25f1b8-2247-45b4-9b12-e6991fb71899', 'Ingreso Percibido', 6000.0, 'income', 'Ingresos por Remuneraciones / Intereses Devengados', '2026-04-18');
