@@ -369,6 +369,7 @@ const EntidadesPage = ({ user }) => {
 
   // Cargar entidades y transacciones desde Supabase
   useEffect(() => {
+    let timeoutId
     const loadData = async () => {
       if (!user) {
         setLoading(false)
@@ -379,7 +380,7 @@ const EntidadesPage = ({ user }) => {
       setLoadError(null)
 
       // Timeout de seguridad: 30 segundos
-      const timeoutId = setTimeout(() => {
+      timeoutId = setTimeout(() => {
         console.error('[Entidades] ⏰ Timeout: el servidor no respondió en 30s')
         setLoadError('El servidor tardó demasiado en responder. Verifica tu conexión e intenta de nuevo.')
         setLoading(false)
@@ -401,7 +402,7 @@ const EntidadesPage = ({ user }) => {
             .eq('user_id', user.id)
         ])
 
-        clearTimeout(timeoutId)
+        if (timeoutId) clearTimeout(timeoutId)
         console.log(`[Entidades] ✅ Fetches completados en ${Date.now() - loadStart}ms`)
 
         if (entidadesRes.error) {
@@ -419,32 +420,48 @@ const EntidadesPage = ({ user }) => {
           console.log('[Entidades] 🏁 Transacciones procesadas:', txRes.data?.length || 0)
         }
       } catch (err) {
-        clearTimeout(timeoutId)
+        if (timeoutId) clearTimeout(timeoutId)
         console.error('[Entidades] Error:', err)
         setLoadError('Error inesperado: ' + err.message)
       } finally {
-        clearTimeout(timeoutId)
+        if (timeoutId) clearTimeout(timeoutId)
         setLoading(false)
       }
     }
 
     loadData()
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+    }
   }, [user, retryCount])
 
-  // Calcular saldo contable para una entidad específica
-  const calcularSaldoContable = (entidadId) => {
-    const txEntidad = transactions.filter(tx => tx.entidad_id === entidadId)
+  // Pre-calcular saldos contables para todas las entidades de forma eficiente
+  const saldosContables = useMemo(() => {
+    console.log('[Entidades] 🧮 Calculando saldos para', entidades.length, 'entidades...')
+    const saldos = {}
+    
+    // Inicializar saldos en 0
+    entidades.forEach(e => {
+      saldos[e.id] = 0
+    })
 
-    const totalAbonos = txEntidad
-      .filter(tx => tx.tipo_transaccion === 'Abono')
-      .reduce((sum, tx) => sum + (parseFloat(tx.monto) || 0), 0)
+    // Una sola pasada sobre todas las transacciones (O(n))
+    transactions.forEach(tx => {
+      if (saldos[tx.entidad_id] !== undefined) {
+        const monto = parseFloat(tx.monto) || 0
+        if (tx.tipo_transaccion === 'Abono') {
+          saldos[tx.entidad_id] += monto
+        } else {
+          saldos[tx.entidad_id] -= monto
+        }
+      }
+    })
 
-    const totalCargos = txEntidad
-      .filter(tx => tx.tipo_transaccion === 'Cargo')
-      .reduce((sum, tx) => sum + (parseFloat(tx.monto) || 0), 0)
+    return saldos
+  }, [entidades, transactions])
 
-    return totalAbonos - totalCargos
-  }
+  // Función simplificada para obtener el saldo pre-calculado
+  const getSaldoContable = (entidadId) => saldosContables[entidadId] || 0
 
   // Filtrar por búsqueda
   const filtered = useMemo(() => {
@@ -739,7 +756,7 @@ const EntidadesPage = ({ user }) => {
                   </td>
                   <td className="px-2 py-3 text-right font-bold text-sm whitespace-nowrap">
                     {(() => {
-                      const saldo = calcularSaldoContable(e.id)
+                      const saldo = getSaldoContable(e.id)
                       const esNegativo = saldo < 0
                       return (
                         <span className={esNegativo ? 'text-red-400' : 'text-emerald-400'}>
@@ -788,8 +805,8 @@ const EntidadesPage = ({ user }) => {
                     {formatCurrencyForEntidad(e.monto_inicial, e.tipo_moneda)}
                   </div>
                   <div className="text-xs text-slate-400 mt-2">Saldo Contable</div>
-                  <div className={`font-bold text-sm ${calcularSaldoContable(e.id) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                    {formatCurrencyForEntidad(calcularSaldoContable(e.id), e.tipo_moneda)}
+                  <div className={`font-bold text-sm ${getSaldoContable(e.id) < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                    {formatCurrencyForEntidad(getSaldoContable(e.id), e.tipo_moneda)}
                   </div>
                 </div>
               </div>
