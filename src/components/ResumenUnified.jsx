@@ -23,6 +23,15 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
 
   // Obtener categorías del tipo seleccionado
   const typeCategories = useMemo(() => {
+    if (type === 'income') {
+      return [
+        'Ingresos por Remuneraciones / Intereses Devengados',
+        'Alquileres de Locales',
+        'TEC DATA - Ingresos x Matriculas y Pensiones',
+        'Prestamos de Terceros',
+        'Aportes de Terceros'
+      ];
+    }
     return categories?.[type] || []
   }, [categories, type])
 
