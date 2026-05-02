@@ -67,20 +67,20 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
               </div>
             </div>
 
-            {/* Navigation */}
-            <nav className="flex-1">
+            {/* Navigation - scrollable */}
+            <nav className="flex-1 overflow-y-auto px-1 py-2 mb-4">
               <ul className="space-y-2">
                 {navItems.map((item) => (
                   <li key={item.id}>
                     <button
                       onClick={() => handleNavClick(item.id)}
-                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
                         ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
                         : 'text-slate-400 hover:bg-white/5 hover:text-white'
                         }`}
                     >
-                      <item.icon size={20} />
-                      <span className="font-medium">{item.label}</span>
+                      <item.icon size={18} className="flex-shrink-0" />
+                      <span className="font-medium truncate">{item.label}</span>
                       {item.badge !== undefined && item.badge > 0 && (
                         <span className="ml-auto bg-accent-secondary text-white text-[10px] px-2 py-0.5 rounded-full">
                           {item.badge}
@@ -96,13 +96,13 @@ const Sidebar = ({ currentView, setView, onLogout, user, userProfile, isOpen, on
                     <button
                       key={item.id}
                       onClick={() => handleNavClick(item.id)}
-                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 ${currentView === item.id
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-300 text-sm ${currentView === item.id
                         ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
                         : 'text-slate-400 hover:bg-white/5 hover:text-white'
                         }`}
                     >
-                      <item.icon size={20} />
-                      <span className="font-medium">{item.label}</span>
+                      <item.icon size={18} className="flex-shrink-0" />
+                      <span className="font-medium truncate">{item.label}</span>
                     </button>
                   ))}
                 </li>
