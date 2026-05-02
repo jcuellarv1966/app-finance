@@ -297,35 +297,42 @@ const TransactionPage = ({
         </div>
 
         {/* Mobile Cards */}
-        <div className="md:hidden space-y-3">
+        <div className="md:hidden space-y-4">
           {paginatedTransactions.map(t => (
-            <div key={t.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-              <div className="flex justify-between items-start">
-                <div className="flex-1">
-                  <p className="font-semibold text-white text-sm">{t.name}</p>
-                  <p className="text-xs text-slate-400 mt-1">{formatDateShort(t.date)}</p>
+            <div key={t.id} className="glass-card bg-white/[0.03] border border-white/10 rounded-2xl p-5 shadow-sm active:bg-white/[0.05] transition-colors">
+              <div className="flex justify-between items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-white text-base leading-tight truncate">{t.name}</p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <span className={`${config.badge} px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider`}>
+                      {t.category}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+                      <Calendar size={10} /> {formatDateShort(t.date)}
+                    </span>
+                  </div>
                 </div>
-                <div className={`text-right font-bold text-sm ${config.color}`}>
-                  {formatCurrency(t.amount)}
+                <div className="text-right">
+                  <p className={`text-lg font-black ${config.color} tabular-nums`}>
+                    {formatCurrency(t.amount)}
+                  </p>
                 </div>
               </div>
 
-              <div className="flex justify-between items-center">
-                <span className={`${config.badge} px-2 py-1 rounded-full text-[10px] font-bold`}>
-                  {t.category}
-                </span>
-                <div className="flex gap-2">
+              <div className="flex justify-between items-center pt-4 mt-1 border-t border-white/5">
+                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Acciones</p>
+                <div className="flex gap-3">
                   <button
                     onClick={() => onEdit(t)}
-                    className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all shadow-xl"
+                    className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all border border-white/5"
                   >
-                    <Edit3 size={14} />
+                    <Edit3 size={18} />
                   </button>
                   <button
                     onClick={() => onDelete(t.id)}
-                    className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all shadow-xl"
+                    className="p-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-xl text-red-400 hover:text-red-300 transition-all border border-red-500/10"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={18} />
                   </button>
                 </div>
               </div>
@@ -333,10 +340,15 @@ const TransactionPage = ({
           ))}
 
           {paginatedTransactions.length > 0 && (
-            <div className="bg-white/5 border border-white/10 rounded-xl p-4 mt-4">
+            <div className="glass-card bg-gradient-to-br from-white/[0.08] to-transparent border border-white/10 rounded-2xl p-5 mt-6 shadow-xl">
               <div className="flex justify-between items-center">
-                <span className="text-white font-bold">TOTAL:</span>
-                <span className={`font-bold text-xl ${config.color}`}>{formatCurrency(totalAmount)}</span>
+                <div>
+                  <p className="text-white font-black text-lg">TOTAL</p>
+                  <p className="text-[10px] text-slate-400 uppercase font-bold tracking-widest mt-0.5">Vista Filtrada</p>
+                </div>
+                <span className={`font-black text-2xl ${config.color} tabular-nums`}>
+                  {formatCurrency(totalAmount)}
+                </span>
               </div>
             </div>
           )}

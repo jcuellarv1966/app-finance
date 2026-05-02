@@ -218,18 +218,21 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
         ))}
       </div>
 
-      {/* Data Table */}
-      <div className="glass-card rounded-2xl border border-white/10 overflow-hidden">
-        <div className="p-6 border-b border-white/10">
-          <h2 className="text-lg font-bold text-white">
-            Resumen {selectedYear}
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            {typeCategories.length} categorías | {months.length} meses con datos
-          </p>
+      {/* Data Table / Mobile Cards */}
+      <div className="glass-card rounded-2xl lg:rounded-3xl border border-white/10 overflow-hidden">
+        <div className="p-4 lg:p-6 border-b border-white/10 flex justify-between items-center">
+          <div>
+            <h2 className="text-lg font-bold text-white">
+              Detalle {selectedYear}
+            </h2>
+            <p className="text-xs text-slate-400 mt-1">
+              {typeCategories.length} categorías | {months.length} meses
+            </p>
+          </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-white/5">
               <tr>
@@ -312,6 +315,50 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
               </tr>
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View */}
+        <div className="md:hidden divide-y divide-white/5">
+          {[...new Set(typeCategories), 'TOTAL'].map((category) => {
+            const catData = categoryData[category]
+            if (!catData) return null
+            const isTotal = category === 'TOTAL'
+
+            return (
+              <div key={category} className={`p-4 ${isTotal ? 'bg-white/5' : ''}`}>
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex-1">
+                    <h3 className={`text-sm font-bold ${isTotal ? 'text-white' : 'text-slate-300'}`}>
+                      {category}
+                    </h3>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium mt-0.5">Categoría</p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`text-base font-bold ${catData.acumulado < 0 ? 'text-red-400' : isTotal ? config.selectedColor : 'text-white'}`}>
+                      {formatCurrency(catData.acumulado)}
+                    </p>
+                    <p className="text-[10px] text-slate-500 uppercase font-medium mt-0.5">Total Anual</p>
+                  </div>
+                </div>
+
+                {/* Horizontal Scroll of Months */}
+                <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-hide">
+                  {months.map((month, idx) => {
+                    const val = catData.meses[idx] || 0
+                    if (val === 0 && !isTotal) return null
+                    return (
+                      <div key={idx} className="flex-shrink-0 bg-white/5 border border-white/10 rounded-xl p-2 min-w-[80px] text-center">
+                        <p className="text-[9px] text-slate-500 font-bold uppercase">{month.label.split('/')[0]}</p>
+                        <p className={`text-xs font-bold mt-1 ${val === 0 ? 'text-slate-600' : val < 0 ? 'text-red-400' : 'text-slate-200'}`}>
+                          {val === 0 ? '-' : formatCurrency(val).split(',')[0]}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>
