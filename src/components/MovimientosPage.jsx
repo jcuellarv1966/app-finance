@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react'
 import { supabase } from '../lib/supabaseClient'
-import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2, ChevronDown, ChevronUp, ChevronsUpDown, Download, Filter, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Search, Edit3, Trash2, Calendar, TrendingUp, TrendingDown, Wallet, XCircle, CheckCircle2, ChevronDown, ChevronUp, ChevronsUpDown, Download, Filter, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 
 import { formatCurrency, formatDateShort } from '../utils/format'
 
@@ -982,34 +982,6 @@ export default function MovimientosPage({ user, categories = [] }) {
               })}
             </tbody>
           </table>
-
-          {/* Paginación Desktop */}
-          {sortedAndPaged.totalPages > 1 && (
-            <div className="flex items-center justify-between px-2 py-4 border-t border-white/5">
-              <p className="text-xs text-slate-500">
-                Mostrando {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, sortedAndPaged.total)} de {sortedAndPaged.total}
-              </p>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="text-xs text-slate-400 px-3 py-1">
-                  Página {currentPage} de {sortedAndPaged.totalPages}
-                </span>
-                <button
-                  onClick={() => setCurrentPage(p => Math.min(sortedAndPaged.totalPages, p + 1))}
-                  disabled={currentPage === sortedAndPaged.totalPages}
-                  className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Mobile Cards */}
@@ -1055,30 +1027,84 @@ export default function MovimientosPage({ user, categories = [] }) {
               </div>
             )
           })}
-
-          {/* Paginación Mobile */}
-          {sortedAndPaged.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3 pt-4">
-              <button
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold"
-              >
-                ← Anterior
-              </button>
-              <span className="text-xs text-slate-500">
-                {currentPage}/{sortedAndPaged.totalPages}
-              </span>
-              <button
-                onClick={() => setCurrentPage(p => Math.min(sortedAndPaged.totalPages, p + 1))}
-                disabled={currentPage === sortedAndPaged.totalPages}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed text-xs font-bold"
-              >
-                Siguiente →
-              </button>
-            </div>
-          )}
         </div>
+
+        {/* Controles de Paginación Avanzada */}
+        {sortedAndPaged.totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-white/5">
+            <div className="text-xs text-slate-500">
+              Mostrando <span className="text-slate-300">{sortedAndPaged.data.length}</span> de <span className="text-slate-300">{sortedAndPaged.total}</span> registros
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(1)}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all text-slate-400 hover:text-white"
+                  title="Primera página"
+                >
+                  <ChevronsLeft size={18} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página anterior"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1 mx-2">
+                {[...Array(sortedAndPaged.totalPages)].map((_, i) => {
+                  const pageNum = i + 1
+                  if (
+                    pageNum === 1 ||
+                    pageNum === sortedAndPaged.totalPages ||
+                    (pageNum >= currentPage - 1 && pageNum <= currentPage + 1)
+                  ) {
+                    return (
+                      <button
+                        key={pageNum}
+                        onClick={() => setCurrentPage(pageNum)}
+                        className={`w-8 h-8 rounded-lg text-xs font-bold transition-all ${
+                          currentPage === pageNum
+                            ? 'bg-accent-primary text-white shadow-lg shadow-indigo-500/20'
+                            : 'bg-white/5 text-slate-400 hover:bg-white/10'
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    )
+                  }
+                  if (pageNum === currentPage - 2 || pageNum === currentPage + 2) {
+                    return <span key={pageNum} className="text-slate-600 px-1">...</span>
+                  }
+                  return null
+                })}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(sortedAndPaged.totalPages, prev + 1))}
+                  disabled={currentPage === sortedAndPaged.totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                  title="Página siguiente"
+                >
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  onClick={() => setCurrentPage(sortedAndPaged.totalPages)}
+                  disabled={currentPage === sortedAndPaged.totalPages}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed transition-all text-slate-400 hover:text-white"
+                  title="Última página"
+                >
+                  <ChevronsRight size={18} />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {sortedAndPaged.total === 0 && (
           <div className="py-20 text-center text-slate-500">
