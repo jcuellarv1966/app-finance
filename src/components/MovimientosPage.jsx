@@ -985,44 +985,68 @@ export default function MovimientosPage({ user, categories = [] }) {
         </div>
 
         {/* Mobile Cards */}
-        <div className="md:hidden space-y-3">
+        <div className="md:hidden space-y-4">
           {sortedAndPaged.data.map(m => {
             const esCargo = m.tipo_transaccion === 'Cargo'
             const entidad = m.entidades_financieras
             const saldoMostrar = m.saldo_calculado !== undefined ? m.saldo_calculado : m.saldo_contable
             return (
-              <div key={m.id} className="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <p className="font-semibold text-white text-sm">{m.concepto}</p>
-                    <p className="text-xs text-slate-400 mt-1">{formatDateShort(m.fecha)}</p>
+              <div key={m.id} className="glass-card bg-white/[0.03] border border-white/10 rounded-2xl p-5 shadow-sm active:bg-white/[0.05] transition-colors">
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-white text-base leading-tight truncate">{m.concepto}</p>
+                    <div className="flex items-center gap-2 mt-2">
+                      {m.categoria && (
+                        <span className="bg-accent-primary/10 text-accent-primary border border-accent-primary/20 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider">
+                          {m.categoria}
+                        </span>
+                      )}
+                      <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
+                        <Calendar size={10} /> {formatDateShort(m.fecha)}
+                      </span>
+                    </div>
                   </div>
-                  <div className={`text-right font-bold text-sm ${esCargo ? 'text-red-400' : 'text-emerald-400'}`}>
-                    {esCargo ? '- ' : '+ '}{formatCurrency(m.monto, entidad?.tipo_moneda)}
+                  <div className="text-right">
+                    <p className={`text-lg font-black ${esCargo ? 'text-red-400' : 'text-emerald-400'} tabular-nums`}>
+                      {esCargo ? '- ' : '+ '}{formatCurrency(m.monto, entidad?.tipo_moneda)}
+                    </p>
                   </div>
                 </div>
 
-                <div className="text-xs text-slate-400 space-y-1">
-                  <p className="flex items-center gap-1">
-                    <Wallet size={12} /> {entidad?.entidad} - {entidad?.numero_cuenta}
-                  </p>
-                  {m.categoria && <p>Categoría: {m.categoria}</p>}
-                  {saldoMostrar !== undefined && saldoMostrar !== null && <p>Saldo: {formatCurrency(saldoMostrar, entidad?.tipo_moneda)}</p>}
+                <div className="grid grid-cols-2 gap-3 mt-4 text-xs">
+                  <div className="bg-white/[0.02] rounded-xl p-2.5 border border-white/5">
+                    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1 flex items-center gap-1">
+                      <Wallet size={10} /> Cuenta
+                    </p>
+                    <p className="font-semibold text-slate-300 truncate">
+                      {entidad?.entidad}
+                    </p>
+                    <p className="text-[10px] text-slate-500 font-mono mt-0.5">{entidad?.numero_cuenta}</p>
+                  </div>
+                  <div className="bg-white/[0.02] rounded-xl p-2.5 border border-white/5 flex flex-col justify-center">
+                    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Saldo</p>
+                    <p className="font-semibold text-slate-300">
+                      {saldoMostrar !== undefined && saldoMostrar !== null ? formatCurrency(saldoMostrar, entidad?.tipo_moneda) : '-'}
+                    </p>
+                  </div>
                 </div>
 
-                <div className="flex justify-end gap-2">
-                  <button
-                    onClick={() => handleEdit(m)}
-                    className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition-all"
-                  >
-                    <Edit3 size={14} />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(m.id)}
-                    className="p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg text-red-400 hover:text-red-300 transition-all"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                <div className="flex justify-between items-center pt-4 mt-4 border-t border-white/5">
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Acciones</p>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => handleEdit(m)}
+                      className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-slate-400 hover:text-white transition-all border border-white/5"
+                    >
+                      <Edit3 size={18} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(m.id)}
+                      className="p-2.5 bg-red-500/10 hover:bg-red-500/20 rounded-xl text-red-400 hover:text-red-300 transition-all border border-red-500/10"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
                 </div>
               </div>
             )

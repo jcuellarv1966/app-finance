@@ -318,39 +318,38 @@ const ResumenPage = ({ transactions, categories, type = 'expense', title, subtit
         </div>
 
         {/* Mobile Cards View */}
-        <div className="md:hidden divide-y divide-white/5">
+        <div className="md:hidden p-4 space-y-4">
           {[...new Set(typeCategories), 'TOTAL'].map((category) => {
             const catData = categoryData[category]
             if (!catData) return null
             const isTotal = category === 'TOTAL'
 
             return (
-              <div key={category} className={`p-4 ${isTotal ? 'bg-white/5' : ''}`}>
-                <div className="flex justify-between items-start mb-3">
+              <div key={category} className={`glass-card rounded-2xl p-4 border ${isTotal ? 'border-accent-primary/30 bg-gradient-to-br from-accent-primary/10 to-transparent' : 'border-white/10 shadow-sm'}`}>
+                <div className="flex justify-between items-start mb-4 pb-3 border-b border-white/5">
                   <div className="flex-1">
-                    <h3 className={`text-sm font-bold ${isTotal ? 'text-white' : 'text-slate-300'}`}>
+                    <h3 className={`text-base font-black ${isTotal ? 'text-white' : 'text-slate-200'}`}>
                       {category}
                     </h3>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium mt-0.5">Categoría</p>
+                    <p className="text-[9px] text-slate-500 uppercase font-bold tracking-widest mt-0.5">Categoría</p>
                   </div>
                   <div className="text-right">
-                    <p className={`text-base font-bold ${catData.acumulado < 0 ? 'text-red-400' : isTotal ? config.selectedColor : 'text-white'}`}>
+                    <p className={`text-lg font-black ${catData.acumulado < 0 ? 'text-red-400' : isTotal ? config.selectedColor : 'text-emerald-400'}`}>
                       {formatCurrency(catData.acumulado)}
                     </p>
-                    <p className="text-[10px] text-slate-500 uppercase font-medium mt-0.5">Total Anual</p>
+                    <p className="text-[9px] text-slate-500 uppercase font-bold tracking-widest mt-0.5">Total Anual</p>
                   </div>
                 </div>
 
                 {/* Horizontal Scroll of Months */}
-                <div className="flex gap-2 overflow-x-auto pb-2 -mx-2 px-2 scrollbar-hide">
+                <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x">
                   {months.map((month, idx) => {
                     const val = catData.meses[idx] || 0
-                    if (val === 0 && !isTotal) return null
                     return (
-                      <div key={idx} className="flex-shrink-0 bg-white/5 border border-white/10 rounded-xl p-2 min-w-[80px] text-center">
-                        <p className="text-[9px] text-slate-500 font-bold uppercase">{month.label.split('/')[0]}</p>
-                        <p className={`text-xs font-bold mt-1 ${val === 0 ? 'text-slate-600' : val < 0 ? 'text-red-400' : 'text-slate-200'}`}>
-                          {val === 0 ? '-' : formatCurrency(val).split(',')[0]}
+                      <div key={idx} className="flex-shrink-0 bg-white/[0.03] border border-white/5 rounded-xl p-2.5 min-w-[85px] text-center snap-start">
+                        <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">{month.label.split('/')[0]}</p>
+                        <p className={`text-xs font-black ${val === 0 ? 'text-slate-600' : val < 0 ? 'text-red-400' : 'text-slate-200'}`}>
+                          {val === 0 ? '-' : formatCurrency(val)}
                         </p>
                       </div>
                     )

@@ -826,23 +826,26 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                   const acumulado = calcularAcumulado(fila)
 
                   return (
-                    <div key={`mobile-${key}-${fila.label}`} className="glass-card rounded-xl p-4 border border-white/10">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-medium text-slate-300 flex-1">{fila.label}</span>
-                        <span className={`text-sm font-bold font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
-                          {acumulado === 0 ? '-' : formatCurrency(acumulado)}
-                        </span>
+                    <div key={`mobile-${key}-${fila.label}`} className="glass-card bg-white/[0.03] rounded-2xl p-4 border border-white/10 shadow-sm">
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
+                        <span className="text-sm font-bold text-white flex-1">{fila.label}</span>
+                        <div className="text-right">
+                          <span className={`text-base font-black font-mono ${acumulado < 0 ? 'text-red-400' : 'text-emerald-400'}`}>
+                            {acumulado === 0 ? '-' : formatCurrency(acumulado)}
+                          </span>
+                          <p className="text-[9px] text-slate-500 uppercase font-bold tracking-widest mt-0.5">Total</p>
+                        </div>
                       </div>
                       {/* Monthly values as compact pills */}
-                      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+                      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide snap-x">
                         {valores.map((valor, idx) => (
                           <div
                             key={idx}
-                            className={`flex-shrink-0 flex flex-col items-center px-2 py-1.5 rounded-lg min-w-[60px] ${valor === 0 ? 'bg-white/5' : valor < 0 ? 'bg-red-500/10' : 'bg-white/10'
+                            className={`flex-shrink-0 flex flex-col items-center px-2.5 py-2 rounded-xl min-w-[70px] snap-start border border-white/5 ${valor === 0 ? 'bg-white/[0.02]' : valor < 0 ? 'bg-red-500/10' : 'bg-emerald-500/10'
                               }`}
                           >
-                            <span className="text-[9px] text-slate-500 font-medium">{mesesFiltrados[idx]?.label}</span>
-                            <span className={`text-[10px] font-mono font-semibold mt-0.5 ${valor === 0 ? 'text-slate-600' : valor < 0 ? 'text-red-400' : 'text-white'
+                            <span className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mb-1">{mesesFiltrados[idx]?.label}</span>
+                            <span className={`text-xs font-black font-mono ${valor === 0 ? 'text-slate-600' : valor < 0 ? 'text-red-400' : 'text-emerald-400'
                               }`}>
                               {valor === 0 ? '-' : formatCurrency(valor)}
                             </span>

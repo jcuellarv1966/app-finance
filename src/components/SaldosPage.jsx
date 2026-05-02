@@ -264,7 +264,7 @@ const SaldosPage = ({ user, transactions }) => {
           </p>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full">
             <thead className="bg-white/5">
               <tr>
@@ -339,6 +339,60 @@ const SaldosPage = ({ user, transactions }) => {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Cards View */}
+        <div className="md:hidden p-4 space-y-3">
+          {paginatedSaldos.length === 0 ? (
+            <div className="py-12 text-center text-slate-400">
+              <DollarSign size={48} className="mx-auto mb-4 opacity-50" />
+              <p>No hay movimientos en este mes</p>
+            </div>
+          ) : (
+            paginatedSaldos.map((saldo) => (
+              <div key={saldo.fecha} className="glass-card bg-white/[0.03] border border-white/10 rounded-2xl p-4 shadow-sm active:bg-white/[0.05] transition-colors space-y-3">
+                <div className="flex justify-between items-center border-b border-white/5 pb-3">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-2.5 h-2.5 rounded-full shadow-sm ${saldo.ingresos > 0 && saldo.egresos === 0 ? 'bg-emerald-500 shadow-emerald-500/50' :
+                      saldo.egresos > 0 && saldo.ingresos === 0 ? 'bg-red-500 shadow-red-500/50' :
+                      'bg-purple-500 shadow-purple-500/50'
+                    }`} />
+                    <span className="font-bold text-white text-sm tracking-wide">
+                      {formatDateShort(saldo.fecha)}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className={`text-base font-black ${saldo.saldo_diario >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {saldo.saldo_diario > 0 ? '+' : ''}{saldo.saldo_diario !== 0 ? formatCurrency(saldo.saldo_diario) : '-'}
+                    </span>
+                    <p className="text-[9px] text-slate-500 uppercase font-bold tracking-widest mt-0.5">Saldo Día</p>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="bg-white/[0.02] rounded-xl p-2.5 border border-white/5">
+                    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Ingresos</p>
+                    <p className={`font-semibold ${saldo.ingresos > 0 ? 'text-emerald-400' : 'text-slate-600'}`}>
+                      {saldo.ingresos > 0 ? formatCurrency(saldo.ingresos) : '-'}
+                    </p>
+                  </div>
+                  <div className="bg-white/[0.02] rounded-xl p-2.5 border border-white/5">
+                    <p className="text-slate-500 text-[10px] uppercase font-bold tracking-wider mb-1">Egresos</p>
+                    <p className={`font-semibold ${saldo.egresos > 0 ? 'text-red-400' : 'text-slate-600'}`}>
+                      {saldo.egresos > 0 ? formatCurrency(saldo.egresos) : '-'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/5 flex justify-between items-center">
+                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest">Acumulado</span>
+                  <span className={`text-base font-black ${saldo.saldo_acumulado >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
+                    {formatCurrency(saldo.saldo_acumulado)}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Controles de Paginación */}

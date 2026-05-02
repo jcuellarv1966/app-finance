@@ -3,56 +3,80 @@
 @tailwind utilities;
 
 :root {
-  --bg-color: #010409;
+  --bg-color: #010101;
+  --accent-primary: #6366f1;
+  --accent-secondary: #8b5cf6;
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-blur: 24px;
 }
 
 @layer base {
+  * {
+    @apply border-white/5;
+  }
+  
   body {
-    @apply bg-[#010101] text-slate-100 font-sans min-h-screen overflow-x-hidden;
-    background-image:
-      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, rgba(139, 92, 246, 0.15) 0px, transparent 50%);
+    @apply bg-[#010101] text-slate-100 font-sans min-h-screen overflow-x-hidden selection:bg-accent-primary/30;
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.1) 0%, transparent 40%),
+      radial-gradient(circle at 100% 100%, rgba(139, 92, 246, 0.1) 0%, transparent 40%),
+      radial-gradient(circle at 50% 50%, rgba(15, 15, 15, 1) 0%, rgba(1, 1, 1, 1) 100%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4 {
+    @apply tracking-tight;
   }
 }
 
 @layer components {
   .glass-card {
-    @apply backdrop-blur-xl bg-white/5 border border-white/10 shadow-2xl;
+    @apply backdrop-blur-[var(--glass-blur)] bg-white/[0.02] border border-white/[0.08] shadow-[0_8px_32px_0_rgba(0,0,0,0.8)];
   }
 
-  .dark .glass-card {
-    @apply bg-zinc-900/40 border-white/5;
+  .glass-card-premium {
+    @apply relative overflow-hidden glass-card;
   }
 
-  .light-mode .glass-card {
-    @apply bg-white/60 border-black/5 text-slate-900 shadow-xl;
+  .glass-card-premium::before {
+    content: '';
+    @apply absolute inset-0 bg-gradient-to-br from-white/[0.05] to-transparent pointer-events-none;
   }
 
   .glass-input {
-    @apply bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-accent-primary transition-all text-white placeholder:text-slate-500;
+    @apply bg-white/[0.03] border border-white/10 rounded-2xl px-5 py-3.5 outline-none focus:ring-2 focus:ring-accent-primary/50 focus:border-accent-primary/50 transition-all text-white placeholder:text-slate-600;
   }
 
-  .light-mode .glass-input {
-    @apply bg-black/5 border-black/10 text-slate-900 placeholder:text-slate-400 focus:ring-indigo-500;
+  .btn-primary {
+    @apply bg-gradient-to-r from-accent-primary to-accent-secondary text-white font-bold py-3 px-6 rounded-2xl shadow-lg shadow-accent-primary/20 hover:shadow-accent-primary/40 hover:scale-[1.02] active:scale-[0.98] transition-all;
   }
-}
 
-.light-mode body {
-  @apply bg-slate-50 text-slate-900;
+  .btn-secondary {
+    @apply bg-white/5 hover:bg-white/10 border border-white/10 text-white font-medium py-3 px-6 rounded-2xl transition-all;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-400 hover:text-white hover:bg-white/5 transition-all;
+  }
+
+  .nav-item-active {
+    @apply bg-accent-primary/10 text-accent-primary border border-accent-primary/20;
+  }
 }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  @apply bg-transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-white/10 rounded-full hover:bg-white/20;
+  @apply bg-white/10 rounded-full hover:bg-white/20 transition-colors;
 }
 
 .scrollbar-hide::-webkit-scrollbar {
@@ -64,12 +88,26 @@
   scrollbar-width: none;
 }
 
-/* Date input calendar button - MUST be outside @layer to override defaults */
+/* Animations */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.5s ease-out forwards;
+}
+
+/* Date input overrides */
 input[type="date"] {
   color-scheme: dark !important;
 }
 
-/* Hide native calendar picker indicator - we use custom button */
 input[type="date"]::-webkit-calendar-picker-indicator {
-  display: none !important;
+  @apply opacity-0 absolute right-0 w-10 h-full cursor-pointer;
+}
+
+/* Interactive elements */
+.tap-highlight-none {
+  -webkit-tap-highlight-color: transparent;
 }
