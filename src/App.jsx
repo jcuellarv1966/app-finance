@@ -181,7 +181,14 @@ function App() {
       if (isMounted) {
         // Only update if user changed or it's a critical event
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
-          setUser(currentUser)
+          // Optimization: only update state if user ID actually changed to prevent re-render loops
+          setUser(prevUser => {
+            if (currentUser?.id === prevUser?.id && event !== 'SIGNED_OUT') {
+              return prevUser
+            }
+            return currentUser
+          })
+
           if (currentUser) {
             await fetchUserProfile(currentUser)
           } else {

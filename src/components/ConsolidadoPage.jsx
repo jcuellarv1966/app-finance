@@ -710,7 +710,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
                 <p className="text-sm text-red-400">
                   ↓ {formatCurrency(egAno)}
                 </p>
-                <p className={`text-lg font-bold ${fcAno >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <p className={`text-xs font-bold whitespace-nowrap ${fcAno >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                   Flujo: {formatCurrency(fcAno)}
                 </p>
               </div>
@@ -730,7 +730,7 @@ const ConsolidadoPage = ({ user, transactions = [], categories = [] }) => {
             <p className="text-sm text-red-400">
               ↓ {formatCurrency(totalesGenerales.totalEgresos)}
             </p>
-            <p className={`text-lg font-bold ${flujoCaja >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+            <p className={`text-xs font-bold whitespace-nowrap ${flujoCaja >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
               Flujo: {formatCurrency(flujoCaja)}
             </p>
           </div>

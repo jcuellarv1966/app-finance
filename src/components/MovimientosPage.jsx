@@ -213,22 +213,26 @@ export default function MovimientosPage({ user, categories = [] }) {
 
   // Cargar movimientos, entidades y categorías desde Supabase
   useEffect(() => {
+    const controller = new AbortController()
+
     const loadData = async () => {
+      if (!user) {
+        setLoading(false)
+        return
+      }
+
+      setLoading(true)
+
       try {
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          setLoading(false)
-          return
-        }
-
-        // Categorías ya inicializadas desde props en el useState
-
+        console.log('[Movimientos] 🏃 Iniciando carga para usuario:', user.id)
+        
         // Cargar entidades
         const { data: entidadesData, error: entidadesError } = await supabase
           .from('entidades_financieras')
           .select('*')
           .eq('user_id', user.id)
           .order('entidad')
+          .abortSignal(controller.signal)
 
         if (!entidadesError && entidadesData) {
           setEntidades(entidadesData)
@@ -249,21 +253,29 @@ export default function MovimientosPage({ user, categories = [] }) {
           `)
           .eq('user_id', user.id)
           .order('fecha', { ascending: false })
+          .abortSignal(controller.signal)
 
         if (movsError) {
-          console.error('[Movimientos] Error cargando:', movsError)
+          if (movsError.message !== 'Fetch is aborted') {
+            console.error('[Movimientos] Error cargando:', movsError)
+          }
         } else {
           setMovimientos(movsData || [])
         }
       } catch (err) {
-        console.error('[Movimientos] Error:', err)
+        if (err.name !== 'AbortError') {
+          console.error('[Movimientos] Error:', err)
+        }
       } finally {
-        setLoading(false)
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
       }
     }
 
     loadData()
-  }, [])
+    return () => controller.abort()
+  }, [user?.id])
 
   // Categorias únicas de los movimientos bancarios para el filtro
   const categoriasEnMovimientos = useMemo(() => {

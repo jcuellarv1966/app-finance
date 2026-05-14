@@ -418,7 +418,7 @@ const EntidadesPage = ({ user }) => {
       console.log('[Entidades] 🛑 Cancelando peticiones pendientes...')
       controller.abort()
     }
-  }, [user, retryCount])
+  }, [user?.id, retryCount])
 
   // Pre-calcular saldos contables para todas las entidades de forma eficiente
   const saldosContables = useMemo(() => {
