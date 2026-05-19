@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from './lib/supabaseClient'
+import { sincronizarConInfraestructura } from './services/infraSync'
 import Sidebar from './components/Sidebar'
 import Dashboard from './components/Dashboard'
 import TransactionList from './components/TransactionList'
@@ -521,6 +522,13 @@ function App() {
         }
         resultTransaction = created
         console.log('[Transaction] Created successfully:', resultTransaction)
+
+        // ── Sincronizar con app-infraestructura si aplica ──────────────────
+        if (data.category === 'Habilitación de Infraestructura' && data.subtipo) {
+          console.log('[Transaction] Disparando sync con infraestructura, subtipo:', data.subtipo)
+          await sincronizarConInfraestructura(resultTransaction, data.subtipo)
+        }
+        // ──────────────────────────────────────────────────────────────────
       }
 
       // Update local state - create new array to ensure React detects the change

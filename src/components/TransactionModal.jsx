@@ -3,6 +3,8 @@ import { XCircle, CheckCircle2, Calendar } from 'lucide-react'
 import { getLocalDateString } from '../utils/format'
 
 const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }) => {
+  const CATEGORIA_INFRA = 'Habilitación de Infraestructura'
+
   const [formData, setFormData] = useState({
     type: 'expense',
     amount: '',
@@ -10,7 +12,8 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
     category: '',
     date: getLocalDateString(),
     frequency: 'one-time',
-    notes: ''
+    notes: '',
+    subtipo: ''
   })
 
   useEffect(() => {
@@ -25,6 +28,11 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
 
   const handleSubmit = (e) => {
     e.preventDefault()
+    // Validar que se elija subtipo cuando la categoría lo requiere
+    if (formData.category === CATEGORIA_INFRA && !formData.subtipo) {
+      alert('Debes seleccionar el tipo de registro para Infraestructura (Compra de Materiales o Pago de Mano de Obra)')
+      return
+    }
     onSubmit({ ...formData, amount: parseFloat(formData.amount) })
     // Don't call onClose() here - let the parent component handle closing after async operation completes
   }
@@ -143,6 +151,29 @@ const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }
               </div>
             </div>
           </div>
+
+          {/* Selector de Subtipo — solo visible para 'Habilitación de Infraestructura' */}
+          {formData.category === CATEGORIA_INFRA && (
+            <div className="space-y-1.5">
+              <label className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider" style={{ color: '#818cf8' }}>
+                🏗️ Registrar en Infraestructura como:
+              </label>
+              <select
+                id="subtipo"
+                value={formData.subtipo}
+                onChange={handleChange}
+                className="glass-input w-full text-sm border-indigo-500/40"
+                required
+              >
+                <option value="">Seleccionar tipo de registro...</option>
+                <option value="materiales">🧱 Compra de Materiales</option>
+                <option value="mano_obra">👷 Pago de Mano de Obra</option>
+              </select>
+              <p className="text-[10px] text-indigo-400/70">
+                Este registro se creará automáticamente en app-infraestructura.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">Notas</label>

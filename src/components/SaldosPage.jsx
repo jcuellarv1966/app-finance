@@ -199,7 +199,7 @@ const SaldosPage = ({ user, transactions }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Ingresos</p>
-              <p className="text-2xl font-bold text-emerald-400 mt-1">
+              <p className="text-xl font-bold text-emerald-400 mt-1 whitespace-nowrap">
                 {formatCurrency(summary.totalIngresos)}
               </p>
             </div>
@@ -214,7 +214,7 @@ const SaldosPage = ({ user, transactions }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Egresos</p>
-              <p className="text-2xl font-bold text-red-400 mt-1">
+              <p className="text-xl font-bold text-red-400 mt-1 whitespace-nowrap">
                 {formatCurrency(summary.totalEgresos)}
               </p>
             </div>
@@ -229,7 +229,7 @@ const SaldosPage = ({ user, transactions }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Saldo Final</p>
-              <p className={`text-2xl font-bold mt-1 ${summary.saldoFinal >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
+              <p className={`text-xl font-bold mt-1 whitespace-nowrap ${summary.saldoFinal >= 0 ? 'text-blue-400' : 'text-orange-400'}`}>
                 {formatCurrency(summary.saldoFinal)}
               </p>
             </div>
@@ -244,7 +244,7 @@ const SaldosPage = ({ user, transactions }) => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Días</p>
-              <p className="text-2xl font-bold text-white mt-1">
+              <p className="text-xl font-bold text-white mt-1 whitespace-nowrap">
                 {summary.diasConMovimientos}
               </p>
             </div>
