@@ -524,7 +524,7 @@ function App() {
         console.log('[Transaction] Created successfully:', resultTransaction)
 
         // ── Sincronizar con app-infraestructura si aplica ──────────────────
-        if (data.category === 'Habilitación de Infraestructura' && data.subtipo) {
+        if (data.category === 'Habilitacion de Infraestructura' && data.subtipo) {
           console.log('[Transaction] Disparando sync con infraestructura, subtipo:', data.subtipo)
           await sincronizarConInfraestructura(resultTransaction, data.subtipo)
         }

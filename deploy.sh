@@ -16,6 +16,10 @@ PORT=8080
 SUPABASE_URL="https://app-finance-supabase.educadigital.cloud"
 SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3NzQ3NTE5NDcsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.BJ2e2_ImPM-UmQ1-4ZFNQbFqwnPKUp0_Cf5ov6QXz0o"
 
+# Infraestructura Supabase Configuration (sincronización)
+INFRA_SUPABASE_URL="https://app-infraestructura-supabase.educadigital.cloud"
+INFRA_SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3Nzg2NTgzNzIsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.hepf-TXaMUdDfxeEXd1P0YSLb9oKqN5p4uQRdRGkCOE"
+
 # Stop and remove existing container
 echo "📦 Stopping existing container..."
 docker stop $CONTAINER_NAME 2>/dev/null || true
@@ -26,6 +30,8 @@ echo "🔨 Building Docker image..."
 docker build \
   --build-arg VITE_SUPABASE_URL=$SUPABASE_URL \
   --build-arg VITE_SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY \
+  --build-arg VITE_INFRA_SUPABASE_URL=$INFRA_SUPABASE_URL \
+  --build-arg VITE_INFRA_SUPABASE_ANON_KEY=$INFRA_SUPABASE_ANON_KEY \
   -t $CONTAINER_NAME \
   .
 

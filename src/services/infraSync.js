@@ -5,10 +5,15 @@ import { createClient } from '@supabase/supabase-js'
 // Se usa para insertar registros automáticamente cuando la categoría del gasto
 // es "Habilitación de Infraestructura"
 // ─────────────────────────────────────────────────────────────────────────────
-const infraSupabase = createClient(
-  import.meta.env.VITE_INFRA_SUPABASE_URL,
-  import.meta.env.VITE_INFRA_SUPABASE_ANON_KEY
-)
+const infraUrl = import.meta.env.VITE_INFRA_SUPABASE_URL
+const infraKey = import.meta.env.VITE_INFRA_SUPABASE_ANON_KEY
+
+let infraSupabase = null
+if (infraUrl && infraKey) {
+  infraSupabase = createClient(infraUrl, infraKey)
+} else {
+  console.warn('[InfraSync] ⚠️ VITE_INFRA_SUPABASE_URL o KEY no definidos. Sincronización deshabilitada.')
+}
 
 // UUID del usuario propietario en app-infraestructura.
 // Necesario porque las tablas tienen RLS con check (auth.uid() = user_id).
@@ -16,12 +21,12 @@ const infraSupabase = createClient(
 // por lo que debemos pasar el user_id explícitamente.
 const INFRA_OWNER_USER_ID = 'aaacc905-515a-47c5-abb4-08731a5dee26'
 
-const CATEGORIA_TRIGGER = 'Habilitación de Infraestructura'
+const CATEGORIA_TRIGGER = 'Habilitacion de Infraestructura'
 
 /**
  * Sincroniza automáticamente un gasto de app-finance con app-infraestructura.
  *
- * Si la categoría del gasto es "Habilitación de Infraestructura", inserta un
+ * Si la categoría del gasto es "Habilitacion de Infraestructura", inserta un
  * registro en la tabla correspondiente de app-infraestructura según el subtipo:
  *   - 'materiales' → tabla compras_materiales
  *   - 'mano_obra'  → tabla mano_de_obra
@@ -38,6 +43,11 @@ export async function sincronizarConInfraestructura(gasto, subtipo) {
 
   if (!subtipo) {
     console.warn('[InfraSync] Subtipo no definido, sincronización omitida')
+    return
+  }
+
+  if (!infraSupabase) {
+    console.warn('[InfraSync] ⚠️ Cliente no inicializado (faltan variables de entorno). Sincronización omitida.')
     return
   }
 

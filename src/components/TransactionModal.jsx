@@ -3,7 +3,7 @@ import { XCircle, CheckCircle2, Calendar } from 'lucide-react'
 import { getLocalDateString } from '../utils/format'
 
 const TransactionModal = ({ isOpen, onClose, onSubmit, categories, initialData }) => {
-  const CATEGORIA_INFRA = 'Habilitación de Infraestructura'
+  const CATEGORIA_INFRA = 'Habilitacion de Infraestructura'
 
   const [formData, setFormData] = useState({
     type: 'expense',
